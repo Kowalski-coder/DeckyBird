@@ -2,6 +2,12 @@
 set -u
 
 CURRENTDIR="$(dirname "$(readlink -f "$0")")"
+export DECKYBIRD_ORIG_PATH="${PATH:-}"
+if [ -n "${LD_LIBRARY_PATH+x}" ]; then export DECKYBIRD_ORIG_LD_LIBRARY_PATH="${LD_LIBRARY_PATH}"; else export DECKYBIRD_ORIG_LD_LIBRARY_PATH="__UNSET__"; fi
+if [ -n "${QT_PLUGIN_PATH+x}" ]; then export DECKYBIRD_ORIG_QT_PLUGIN_PATH="${QT_PLUGIN_PATH}"; else export DECKYBIRD_ORIG_QT_PLUGIN_PATH="__UNSET__"; fi
+if [ -n "${XDG_DATA_DIRS+x}" ]; then export DECKYBIRD_ORIG_XDG_DATA_DIRS="${XDG_DATA_DIRS}"; else export DECKYBIRD_ORIG_XDG_DATA_DIRS="__UNSET__"; fi
+if [ -n "${LD_PRELOAD+x}" ]; then export DECKYBIRD_ORIG_LD_PRELOAD="${LD_PRELOAD}"; else export DECKYBIRD_ORIG_LD_PRELOAD="__UNSET__"; fi
+
 export PATH="${CURRENTDIR}/usr/bin:${CURRENTDIR}/usr/libexec:${PATH}"
 export LD_LIBRARY_PATH="${CURRENTDIR}/usr/lib:${LD_LIBRARY_PATH:-}"
 export QT_PLUGIN_PATH="${CURRENTDIR}/usr/Qt6/plugins"
@@ -21,13 +27,21 @@ if [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ] || [ "${XDG_CURRENT_DESKTOP:-}" = "ga
     export QT_FONT_DPI=96
 fi
 
-# Register desktop entry & icon for SteamOS / KDE
+# Register desktop entry & icon for SteamOS / KDE (including .torrent and magnet handlers)
 mkdir -p "${HOME}/.local/share/applications" "${HOME}/.local/share/icons/hicolor/128x128/apps" 2>/dev/null || true
 if [ -w "${HOME}/.local/share/applications" ] && [ -f "${CURRENTDIR}/net.deckybird.DeckyBird.desktop" ]; then
-    if [ ! -f "${HOME}/.local/share/applications/deckybird.desktop" ]; then
-        EXEC_TARGET="${APPIMAGE:-${CURRENTDIR}/AppRun}"
-        sed "s|^Exec=.*|Exec=\"${EXEC_TARGET}\" %u|" "${CURRENTDIR}/net.deckybird.DeckyBird.desktop" \
-            > "${HOME}/.local/share/applications/net.deckybird.DeckyBird.desktop" 2>/dev/null || true
+    EXEC_TARGET="${APPIMAGE:-${CURRENTDIR}/AppRun}"
+    DESKTOP_OUT="${HOME}/.local/share/applications/net.deckybird.DeckyBird.desktop"
+    sed "s|^Exec=.*|Exec=\"${EXEC_TARGET}\" %U|" "${CURRENTDIR}/net.deckybird.DeckyBird.desktop" > "$DESKTOP_OUT" 2>/dev/null || true
+    if [ -f "${HOME}/.local/share/applications/deckybird.desktop" ]; then
+        echo "NoDisplay=true" >> "$DESKTOP_OUT" 2>/dev/null || true
+    fi
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        LD_LIBRARY_PATH="${DECKYBIRD_ORIG_LD_LIBRARY_PATH/#__UNSET__/}" update-desktop-database "${HOME}/.local/share/applications" 2>/dev/null || true
+    fi
+    if command -v xdg-mime >/dev/null 2>&1; then
+        LD_LIBRARY_PATH="${DECKYBIRD_ORIG_LD_LIBRARY_PATH/#__UNSET__/}" xdg-mime default net.deckybird.DeckyBird.desktop application/x-bittorrent 2>/dev/null || true
+        LD_LIBRARY_PATH="${DECKYBIRD_ORIG_LD_LIBRARY_PATH/#__UNSET__/}" xdg-mime default net.deckybird.DeckyBird.desktop x-scheme-handler/magnet 2>/dev/null || true
     fi
 fi
 
@@ -189,4 +203,39 @@ if [ -n "$PRELOAD_LIBS" ]; then
     export LD_PRELOAD="${PRELOAD_LIBS}${LD_PRELOAD:+:${LD_PRELOAD}}"
 fi
 
-"${CURRENTDIR}/usr/bin/Ladybird" "${LADYBIRD_ARGS[@]}" "$@"
+# Rewrite .torrent file paths and magnet: links into TorrentWolf web UI URLs
+FORWARD_ARGS=()
+for arg in "$@"; do
+    case "$arg" in
+        magnet:*)
+            ENC="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$arg" 2>/dev/null || true)"
+            if [ -n "$ENC" ]; then
+                FORWARD_ARGS+=("http://127.0.0.1:8404/torrent/?magnet=${ENC}")
+            else
+                FORWARD_ARGS+=("$arg")
+            fi
+            ;;
+        *.torrent|*.TORRENT|file://*.torrent|file://*.TORRENT)
+            TOR_PATH="$(python3 -c '
+import os, sys, urllib.parse
+u = sys.argv[1]
+if u.startswith("file://"):
+    p = urllib.parse.unquote(urllib.parse.urlparse(u).path)
+else:
+    p = u
+p = os.path.abspath(p)
+print(urllib.parse.quote(p, safe=""))
+' "$arg" 2>/dev/null || true)"
+            if [ -n "$TOR_PATH" ]; then
+                FORWARD_ARGS+=("http://127.0.0.1:8404/torrent/?torrent=${TOR_PATH}")
+            else
+                FORWARD_ARGS+=("$arg")
+            fi
+            ;;
+        *)
+            FORWARD_ARGS+=("$arg")
+            ;;
+    esac
+done
+
+"${CURRENTDIR}/usr/bin/Ladybird" "${LADYBIRD_ARGS[@]}" "${FORWARD_ARGS[@]}"

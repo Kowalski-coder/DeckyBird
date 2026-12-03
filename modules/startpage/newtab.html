@@ -145,6 +145,13 @@
             font-size: 13px;
             font-weight: 600;
             white-space: nowrap;
+            text-decoration: none;
+            cursor: pointer;
+            transition: border-color .15s, color .15s;
+        }
+        .engine-badge:hover {
+            border-color: var(--accent);
+            color: var(--text);
         }
         .search-box input {
             flex: 1;
@@ -249,7 +256,7 @@
         </div>
 
         <form class="search-box" id="searchForm">
-            <span class="engine-badge" id="engineBadge">Yandex</span>
+            <a class="engine-badge" id="engineBadge" href="about:settings#search" title="Настроить поисковую систему">Yandex</a>
             <input type="text" id="searchInput" placeholder="Поиск в Yandex или введите адрес..." autofocus />
             <button type="submit">Найти</button>
         </form>

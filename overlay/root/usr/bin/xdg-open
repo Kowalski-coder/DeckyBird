@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Wrapper for xdg-open inside DeckyBird AppImage.
+# Restores host library/Qt/preload environment so host apps (e.g. dolphin, kioclient)
+# do not load incompatible Ubuntu 24.04 Qt6/system libraries from the AppImage.
+
+CURRENTDIR="$(dirname "$(dirname "$(dirname "$(readlink -f "$0")")")")"
+
+if [ "${DECKYBIRD_ORIG_LD_LIBRARY_PATH:-__UNSET__}" = "__UNSET__" ]; then
+    unset LD_LIBRARY_PATH
+else
+    export LD_LIBRARY_PATH="${DECKYBIRD_ORIG_LD_LIBRARY_PATH}"
+fi
+
+if [ "${DECKYBIRD_ORIG_QT_PLUGIN_PATH:-__UNSET__}" = "__UNSET__" ]; then
+    unset QT_PLUGIN_PATH
+else
+    export QT_PLUGIN_PATH="${DECKYBIRD_ORIG_QT_PLUGIN_PATH}"
+fi
+
+if [ "${DECKYBIRD_ORIG_XDG_DATA_DIRS:-__UNSET__}" = "__UNSET__" ]; then
+    unset XDG_DATA_DIRS
+else
+    export XDG_DATA_DIRS="${DECKYBIRD_ORIG_XDG_DATA_DIRS}"
+fi
+
+if [ "${DECKYBIRD_ORIG_LD_PRELOAD:-__UNSET__}" = "__UNSET__" ]; then
+    unset LD_PRELOAD
+else
+    export LD_PRELOAD="${DECKYBIRD_ORIG_LD_PRELOAD}"
+fi
+
+if [ -n "${DECKYBIRD_ORIG_PATH:-}" ]; then
+    export PATH="${DECKYBIRD_ORIG_PATH}"
+else
+    # Fallback: strip AppDir bin/libexec from PATH to avoid recursion
+    PATH=":${PATH}:"
+    PATH="${PATH//:${CURRENTDIR}\/usr\/bin:/:}"
+    PATH="${PATH//:${CURRENTDIR}\/usr\/libexec:/:}"
+    PATH="${PATH#:}"
+    PATH="${PATH%:}"
+    export PATH
+fi
+
+REAL_XDG_OPEN="$(command -v xdg-open || true)"
+if [ -n "$REAL_XDG_OPEN" ] && [ "$REAL_XDG_OPEN" != "$0" ]; then
+    exec "$REAL_XDG_OPEN" "$@"
+fi
+exec /usr/bin/xdg-open "$@"

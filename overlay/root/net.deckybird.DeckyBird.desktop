@@ -2,9 +2,9 @@
 Type=Application
 Name=DeckyBird
 Comment=Ladybird-based browser tailored for SteamOS & Steam Deck
-Exec=AppRun %u
+Exec=AppRun %U
 Icon=deckybird
 Categories=Network;WebBrowser;
-MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;application/x-bittorrent;x-scheme-handler/magnet;
 StartupWMClass=Ladybird
 Terminal=false
