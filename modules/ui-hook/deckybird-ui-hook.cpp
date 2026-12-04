@@ -161,7 +161,7 @@ static void hide_webapp_chrome(QWidget* root) {
 static void open_deckybird_url(const QString& url) {
     QString exe = QCoreApplication::applicationFilePath();
     if (exe.isEmpty()) {
-        exe = QStringLiteral("Ladybird");
+        exe = QStringLiteral("ladybird");
     }
     QProcess::startDetached(exe, QStringList{url});
 }
@@ -509,6 +509,25 @@ static void ensure_touch_scroll_installed() {
     }
 }
 
+static void hide_update_actions(QMenu* menu) {
+    if (!menu) return;
+    for (QAction* act : menu->actions()) {
+        if (!act) continue;
+        QString t = act->text().remove(QLatin1Char('&')).trimmed();
+        if (t == QStringLiteral("Check for Updates…") ||
+            t == QStringLiteral("Check for Updates...") ||
+            t == QStringLiteral("Проверить обновления…") ||
+            t == QStringLiteral("Simulate Available Update") ||
+            t == QStringLiteral("Simulate Replaced Installation")) {
+            act->setVisible(false);
+            act->setEnabled(false);
+        }
+        if (QMenu* sub = act->menu()) {
+            hide_update_actions(sub);
+        }
+    }
+}
+
 static void inject_ladybird_menu_actions(QMenu* menu) {
     if (!menu) return;
     if (menu->objectName() != QStringLiteral("LadybirdMenu")) return;
@@ -651,7 +670,9 @@ void _ZN5QMenu5popupERK6QPointP7QAction(void* self, const QPoint& p, void* atAct
     static Fn orig = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "_ZN5QMenu5popupERK6QPointP7QAction"));
     if (!orig) return;
     if (self && !is_webapp_mode()) {
-        inject_ladybird_menu_actions(reinterpret_cast<QMenu*>(self));
+        QMenu* m = reinterpret_cast<QMenu*>(self);
+        hide_update_actions(m);
+        inject_ladybird_menu_actions(m);
     }
     orig(self, p, atAction);
 }
@@ -661,7 +682,9 @@ QAction* _ZN5QMenu4execERK6QPointP7QAction(void* self, const QPoint& p, void* ac
     static Fn orig = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "_ZN5QMenu4execERK6QPointP7QAction"));
     if (!orig) return nullptr;
     if (self && !is_webapp_mode()) {
-        inject_ladybird_menu_actions(reinterpret_cast<QMenu*>(self));
+        QMenu* m = reinterpret_cast<QMenu*>(self);
+        hide_update_actions(m);
+        inject_ladybird_menu_actions(m);
     }
     return orig(self, p, action);
 }

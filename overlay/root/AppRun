@@ -82,6 +82,31 @@ if [ ! -f "${LADYBIRD_CONFIG_DIR}/Bookmarks.json" ] && [ -f "${CURRENTDIR}/usr/s
     cp -f "${CURRENTDIR}/usr/share/deckybird/defaults/Bookmarks.json" "${LADYBIRD_CONFIG_DIR}/Bookmarks.json"
 fi
 
+# Enforce DeckyBird policies in existing Settings.json (disable upstream update checks & welcome page)
+if [ -f "${LADYBIRD_CONFIG_DIR}/Settings.json" ]; then
+    python3 -c "
+import json
+p = '${LADYBIRD_CONFIG_DIR}/Settings.json'
+try:
+    with open(p, 'r', encoding='utf-8') as f:
+        d = json.load(f)
+    changed = False
+    if d.get('firstRunComplete') is not True:
+        d['firstRunComplete'] = True
+        changed = True
+    bn = d.setdefault('backgroundNetworking', {})
+    feats = bn.setdefault('features', {})
+    if feats.get('updateChecks') is not False:
+        feats['updateChecks'] = False
+        changed = True
+    if changed:
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump(d, f, indent=2)
+except Exception:
+    pass
+" 2>/dev/null || true
+fi
+
 # In Gamescope (Game Mode), force window size to exact native display resolution (1:1 pixel mapping, zero blur)
 if [ "$IS_GAMESCOPE" = "1" ]; then
     DETECTED_RES=$(xdpyinfo 2>/dev/null | awk '/dimensions:/ {print $2}')
@@ -238,4 +263,4 @@ print(urllib.parse.quote(p, safe=""))
     esac
 done
 
-"${CURRENTDIR}/usr/bin/Ladybird" "${LADYBIRD_ARGS[@]}" "${FORWARD_ARGS[@]}"
+"${CURRENTDIR}/usr/bin/ladybird" "${LADYBIRD_ARGS[@]}" "${FORWARD_ARGS[@]}"
