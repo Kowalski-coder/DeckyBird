@@ -75,6 +75,64 @@
             background: linear-gradient(180deg, rgba(10, 14, 20, 0.72) 0%, rgba(10, 14, 20, 0) 100%);
         }
 
+        .topbar-left {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .lang-wrap {
+            position: relative;
+            flex-shrink: 0;
+        }
+        .lang-wrap.hidden { display: none; }
+        .lang-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 40px;
+            padding: 0 12px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 6px;
+            background: rgba(28, 37, 49, 0.92);
+            color: #e2e8f0;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+            transition: background 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
+        }
+        .lang-btn:hover, .lang-btn.is-focused {
+            background: rgba(26, 159, 255, 0.25);
+            border-color: var(--focus-ring);
+            color: #ffffff;
+        }
+        .lang-btn.is-focused {
+            outline: 2px solid var(--accent);
+            transform: scale(1.04);
+        }
+        .lang-menu {
+            position: absolute;
+            top: 46px;
+            left: 0;
+            min-width: 210px;
+            max-height: 320px;
+            overflow-y: auto;
+            background: #161e29;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 8px;
+            padding: 6px;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 120;
+        }
+        .lang-menu.open { display: flex; }
+
         .search-wrap {
             position: relative;
             flex: 1;
@@ -611,7 +669,15 @@
     <div class="shell">
         <!-- Top Bar -->
         <header class="topbar">
-            <form class="search-wrap" id="searchForm">
+            <div class="topbar-left">
+                <div class="lang-wrap hidden" id="langWrap">
+                    <button type="button" class="lang-btn" id="langBtn" title="Language">
+                        <span id="langLabel">EN</span>
+                        <span>▾</span>
+                    </button>
+                    <div class="lang-menu" id="langMenu"></div>
+                </div>
+                <form class="search-wrap" id="searchForm">
                 <span class="search-icon" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="11" cy="11" r="8"></circle>
@@ -625,6 +691,7 @@
                 </button>
                 <div class="engine-menu" id="engineMenu"></div>
             </form>
+            </div>
 
             <div class="sys-tray">
                 <div class="sys-item" id="netItem" title="Сеть">
@@ -892,7 +959,7 @@
         function selectSearchEngine(eng) {
             activeEngine = eng;
             engineLabel.textContent = eng.name;
-            searchInput.placeholder = "Поиск в " + eng.name + " или введите адрес...";
+            searchInput.placeholder = tr("Поиск в {name} или введите адрес...").replace("{name}", eng.name);
             renderEngineMenu();
             fetch(BRIDGE + "/api/search-engine", {
                 method: "POST",
@@ -910,7 +977,7 @@
                         if (d.name && d.url) {
                             activeEngine = { name: d.name, url: d.url };
                             engineLabel.textContent = d.name;
-                            searchInput.placeholder = "Поиск в " + d.name + " или введите адрес...";
+                            searchInput.placeholder = tr("Поиск в {name} или введите адрес...").replace("{name}", d.name);
                         }
                         renderEngineMenu();
                     }
@@ -1014,13 +1081,15 @@
         const mincifryDot = document.getElementById("mincifryDot");
         const mincifryLabel = document.getElementById("mincifryLabel");
 
+        let lastMincifryEnabled = true;
         function renderMincifry(enabled, justChanged) {
+            lastMincifryEnabled = enabled;
             if (enabled) {
                 mincifryDot.classList.remove("off");
-                mincifryLabel.textContent = justChanged ? "Минцифры: ВКЛ (перезапуск)" : "Минцифры: ВКЛ";
+                mincifryLabel.textContent = tr(justChanged ? "Минцифры: ВКЛ (перезапуск)" : "Минцифры: ВКЛ");
             } else {
                 mincifryDot.classList.add("off");
-                mincifryLabel.textContent = justChanged ? "Минцифры: ВЫКЛ (перезапуск)" : "Минцифры: ВЫКЛ";
+                mincifryLabel.textContent = tr(justChanged ? "Минцифры: ВЫКЛ (перезапуск)" : "Минцифры: ВЫКЛ");
             }
         }
 
@@ -1073,7 +1142,12 @@
         let focusCol = 0;
 
         function getRowItems(row) {
-            if (row === 0) return [searchForm, engineBtn, document.getElementById("steamBtn")];
+            if (row === 0) {
+                const items = [];
+                if (langWrap && !langWrap.classList.contains("hidden")) items.push(langBtn);
+                items.push(searchForm, engineBtn, document.getElementById("steamBtn"));
+                return items;
+            }
             if (row === 1) return tileElements;
             return Array.from(document.querySelectorAll("#bottomNav .nav-pill:not(.hidden)"));
         }
@@ -1085,11 +1159,11 @@
                 heroLogo.classList.add("visible");
                 heroTitle.textContent = "DeckyBird";
                 if (el === document.getElementById("steamBtn")) {
-                    heroDesc.textContent = "Открыть магазин и профиль Steam";
+                    heroDesc.textContent = tr("Открыть магазин и профиль Steam");
                 } else if (el === engineBtn) {
-                    heroDesc.textContent = "Переключение поисковой системы (" + activeEngine.name + ")";
+                    heroDesc.textContent = tr("Переключение поисковой системы ({name})").replace("{name}", activeEngine.name);
                 } else {
-                    heroDesc.textContent = "Браузер для SteamOS и Steam Deck";
+                    heroDesc.textContent = tr("Браузер для SteamOS и Steam Deck");
                 }
                 root.style.setProperty("--hero-a", "#1b2838");
                 root.style.setProperty("--hero-b", "#101926");
@@ -1097,8 +1171,8 @@
                 hintDeleteKb.classList.add("hidden");
             } else if (focusRow === 1) {
                 heroLogo.classList.remove("visible");
-                const title = el.dataset.title || "Ярлык";
-                const desc = el.dataset.desc || "";
+                const title = tr(el.dataset.title || "Ярлык");
+                const desc = tr(el.dataset.desc || "");
                 heroTitle.textContent = title;
                 heroDesc.textContent = desc;
                 root.style.setProperty("--hero-a", el.dataset.heroA || "#1b2838");
@@ -1179,7 +1253,7 @@
                     id: sc.id,
                     name: sc.name,
                     url: sc.url,
-                    desc: sc.has_icon ? sc.url : (sc.url + " · иконка подтянется после открытия"),
+                    desc: sc.has_icon ? sc.url : (sc.url + " · " + tr("иконка подтянется после открытия")),
                     icon: sc.has_icon ? (BRIDGE + "/api/shortcuts/icon?id=" + encodeURIComponent(sc.id)) : "",
                     heroA: pal.heroA,
                     heroB: pal.heroB,
@@ -1194,8 +1268,8 @@
                 a.className = "tile";
                 a.href = item.url;
                 a.dataset.title = item.name;
-                a.dataset.desc = item.desc;
-                a.dataset.kicker = item.builtin ? "ИЗБРАННОЕ" : "МОЙ ЯРЛЫК";
+                a.dataset.desc = item.builtin ? tr(item.desc) : item.desc;
+                a.dataset.kicker = tr(item.builtin ? "ИЗБРАННОЕ" : "МОЙ ЯРЛЫК");
                 a.dataset.heroA = item.heroA;
                 a.dataset.heroB = item.heroB;
                 if (item.customId) a.dataset.customId = item.customId;
@@ -1234,14 +1308,14 @@
 
                 const sub = document.createElement("div");
                 sub.className = "tile-sub";
-                sub.textContent = item.builtin ? item.desc : item.url.replace(/^https?:\/\//i, "");
+                sub.textContent = item.builtin ? tr(item.desc) : item.url.replace(/^https?:\/\//i, "");
                 a.appendChild(sub);
 
                 if (item.customId) {
                     const del = document.createElement("button");
                     del.type = "button";
                     del.className = "tile-del";
-                    del.title = "Удалить ярлык";
+                    del.title = tr("Удалить ярлык");
                     del.textContent = "×";
                     del.addEventListener("click", (ev) => {
                         ev.preventDefault();
@@ -1270,15 +1344,15 @@
             const addBtn = document.createElement("button");
             addBtn.type = "button";
             addBtn.className = "tile tile-add";
-            addBtn.dataset.title = "Добавить ярлык";
-            addBtn.dataset.desc = "Закрепить собственный сайт на главном экране";
-            addBtn.dataset.kicker = "НАСТРОЙКА";
+            addBtn.dataset.title = tr("Добавить ярлык");
+            addBtn.dataset.desc = tr("Закрепить собственный сайт на главном экране");
+            addBtn.dataset.kicker = tr("НАСТРОЙКА");
             addBtn.dataset.heroA = "#1b2838";
             addBtn.dataset.heroB = "#0e141b";
             addBtn.innerHTML = `
                 <div class="tile-icon-box">+</div>
-                <div class="tile-title">Добавить ярлык</div>
-                <div class="tile-sub">Свой сайт</div>
+                <div class="tile-title">${tr("Добавить ярлык")}</div>
+                <div class="tile-sub">${tr("Свой сайт")}</div>
             `;
             addBtn.addEventListener("mouseenter", () => {
                 if (!isMouseActive()) return;
@@ -1433,10 +1507,11 @@
                 }
                 return;
             }
-            if (engineMenu.classList.contains("open")) {
+            if (engineMenu.classList.contains("open") || langMenu.classList.contains("open")) {
                 if (e.key === "Escape") {
                     e.preventDefault();
                     engineMenu.classList.remove("open");
+                    langMenu.classList.remove("open");
                     playBackSound();
                 }
                 return;
@@ -1658,37 +1733,125 @@
         }
         connectControllerWS();
 
-        // --- Multi-language i18n (adapts to system/Steam language) ---
+        // --- Multi-language i18n (adapts to system/Steam language, manual switcher if no Steam) ---
+        const langWrap = document.getElementById("langWrap");
+        const langBtn = document.getElementById("langBtn");
+        const langLabel = document.getElementById("langLabel");
+        const langMenu = document.getElementById("langMenu");
+        const ALL_LANGS = [
+            ["en", "English"], ["ru", "Русский"], ["uk", "Українська"], ["be", "Беларуская"],
+            ["de", "Deutsch"], ["fr", "Français"], ["es", "Español"], ["es-419", "Español (LatAm)"],
+            ["it", "Italiano"], ["pt", "Português"], ["pt-BR", "Português (Brasil)"], ["pl", "Polski"],
+            ["tr", "Türkçe"], ["ja", "日本語"], ["ko", "한국어"], ["zh-CN", "简体中文"], ["zh-TW", "繁體中文"],
+            ["cs", "Čeština"], ["nl", "Nederlands"], ["sv", "Svenska"], ["da", "Dansk"],
+            ["fi", "Suomi"], ["no", "Norsk"], ["hu", "Magyar"], ["ro", "Română"],
+            ["bg", "Български"], ["el", "Ελληνικά"], ["th", "ไทย"], ["vi", "Tiếng Việt"], ["id", "Bahasa Indonesia"]
+        ];
+        let activeLang = "en";
         let i18nDict = {};
+        let origCaptured = false;
+        const origTextNodes = [];
+
+        function renderLangMenu() {
+            langMenu.innerHTML = "";
+            for (const [code, label] of ALL_LANGS) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "engine-opt" + (code === activeLang ? " active" : "");
+                b.textContent = label;
+                b.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    langMenu.classList.remove("open");
+                    playSelectSound();
+                    fetch(BRIDGE + "/api/i18n/lang", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ lang: code })
+                    })
+                        .then(r => r.json())
+                        .then(d => {
+                            if (d && d.ok && d.dict) {
+                                activeLang = d.lang || code;
+                                langLabel.textContent = activeLang.toUpperCase();
+                                i18nDict = d.dict;
+                                applyStartpageI18n();
+                                searchInput.placeholder = tr("Поиск в {name} или введите адрес...").replace("{name}", activeEngine.name);
+                                renderMincifry(lastMincifryEnabled, false);
+                                renderCarousel(true);
+                                applyFocus(true);
+                                renderLangMenu();
+                            }
+                        })
+                        .catch(() => {});
+                });
+                langMenu.appendChild(b);
+            }
+        }
+
+        langBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            engineMenu.classList.remove("open");
+            langMenu.classList.toggle("open");
+            if (langMenu.classList.contains("open")) renderLangMenu();
+        });
+        document.addEventListener("click", () => langMenu.classList.remove("open"));
+
         function tr(s) {
             return (i18nDict && i18nDict[s]) ? i18nDict[s] : s;
         }
         function applyStartpageI18n() {
-            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-            let n;
-            while ((n = walker.nextNode())) {
-                const p = n.parentElement;
-                if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
-                const t = n.nodeValue.trim();
-                if (t && i18nDict[t]) n.nodeValue = n.nodeValue.replace(t, i18nDict[t]);
+            if (!origCaptured) {
+                origCaptured = true;
+                document.documentElement.dataset.origTitle = document.title;
+                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                let n;
+                while ((n = walker.nextNode())) {
+                    const p = n.parentElement;
+                    if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+                    const t = n.nodeValue.trim();
+                    if (t) origTextNodes.push({ node: n, orig: t, raw: n.nodeValue });
+                }
+                document.querySelectorAll("[data-desc]").forEach(el => {
+                    if (el.dataset.desc) el.dataset.origDesc = el.dataset.desc;
+                });
+                document.querySelectorAll("[placeholder]").forEach(el => {
+                    const ph = el.getAttribute("placeholder");
+                    if (ph) el.dataset.origPlaceholder = ph;
+                });
+                document.querySelectorAll("[title]").forEach(el => {
+                    const t = el.getAttribute("title");
+                    if (t) el.dataset.origTitle = t;
+                });
             }
-            document.querySelectorAll("[data-desc]").forEach(el => {
-                const d = el.dataset.desc;
-                if (d && i18nDict[d]) el.dataset.desc = i18nDict[d];
+            const ot = document.documentElement.dataset.origTitle;
+            if (ot) document.title = tr(ot);
+            for (const item of origTextNodes) {
+                item.node.nodeValue = item.raw.replace(item.orig, tr(item.orig));
+            }
+            document.querySelectorAll("[data-orig-desc]").forEach(el => {
+                el.dataset.desc = tr(el.dataset.origDesc);
             });
-            document.querySelectorAll("[placeholder]").forEach(el => {
-                const ph = el.getAttribute("placeholder");
-                if (ph && i18nDict[ph]) el.setAttribute("placeholder", i18nDict[ph]);
+            document.querySelectorAll("[data-orig-placeholder]").forEach(el => {
+                el.setAttribute("placeholder", tr(el.dataset.origPlaceholder));
+            });
+            document.querySelectorAll("[data-orig-title]").forEach(el => {
+                el.setAttribute("title", tr(el.dataset.origTitle));
             });
         }
         function syncI18n() {
-            fetch(BRIDGE + "/api/i18n/dict")
+            return fetch(BRIDGE + "/api/i18n/dict")
                 .then(r => r.json())
                 .then(d => {
                     if (d && d.ok && d.dict) {
+                        activeLang = d.lang || "en";
+                        langLabel.textContent = activeLang.toUpperCase();
+                        langWrap.classList.toggle("hidden", d.steam_installed !== false);
                         i18nDict = d.dict;
                         applyStartpageI18n();
+                        searchInput.placeholder = tr("Поиск в {name} или введите адрес...").replace("{name}", activeEngine.name);
+                        renderMincifry(lastMincifryEnabled, false);
                         renderCarousel(true);
+                        applyFocus(true);
                     }
                 })
                 .catch(() => {});
@@ -1696,12 +1859,13 @@
 
         // --- Initial Sync ---
         function syncAll() {
-            syncI18n();
-            syncSearchEngine();
-            syncSystemStatus();
-            syncSteamAvatar();
-            syncMincifry();
-            loadShortcuts(true);
+            syncI18n().finally(() => {
+                syncSearchEngine();
+                syncSystemStatus();
+                syncSteamAvatar();
+                syncMincifry();
+                loadShortcuts(true);
+            });
         }
 
         syncAll();

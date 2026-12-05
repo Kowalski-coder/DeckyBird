@@ -40,21 +40,79 @@ def norm(raw):
     return sl.split("-")[0]
 
 lang = ""
-for v in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+for v in ("LC_ALL", "LC_MESSAGES", "LANGUAGE"):
     lang = norm(os.environ.get(v, ""))
     if lang:
         break
-if not lang:
-    for reg in (os.path.expanduser("~/.local/share/Steam/registry.vdf"), os.path.expanduser("~/.steam/registry.vdf")):
-        if os.path.isfile(reg):
-            try:
-                with open(reg, "r", encoding="utf-8", errors="ignore") as f:
-                    m = re.search(r"\"Language\"\s+\"([^\"]+)\"", f.read())
-                if m:
-                    lang = STEAM_MAP.get(m.group(1).lower(), "")
-                    if lang: break
-            except Exception:
-                pass
+
+env_lang = norm(os.environ.get("LANG", ""))
+in_steam = any(os.environ.get(k) for k in ("GAMESCOPE_WAYLAND_DISPLAY", "SteamAppId", "SteamGameId", "STEAM_COMPAT_CLIENT_INSTALL_PATH"))
+
+def parse_steam_language(path):
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            lines = f.readlines()
+    except Exception:
+        return ""
+    stack = []
+    last_key = ""
+    fallback = ""
+    for raw in lines:
+        s = raw.strip()
+        if not s:
+            continue
+        if s == "{":
+            stack.append(last_key.lower())
+            continue
+        if s == "}":
+            if stack:
+                stack.pop()
+            continue
+        m = re.match(r"\"([^\"]+)\"\s+\"([^\"]*)\"$", s)
+        if m:
+            k, v = m.group(1).lower(), m.group(2).lower()
+            if k == "language":
+                mapped = STEAM_MAP.get(v, "")
+                if mapped:
+                    if stack[-2:] == ["valve", "steam"]:
+                        return mapped
+                    fallback = mapped
+            last_key = m.group(1)
+        else:
+            mk = re.match(r"\"([^\"]+)\"$", s)
+            if mk:
+                last_key = mk.group(1)
+    return fallback
+
+steam_installed = any(
+    os.path.isdir(os.path.expanduser(d))
+    for d in ("~/.local/share/Steam", "~/.steam")
+)
+
+steam_lang = ""
+for reg in (os.path.expanduser("~/.local/share/Steam/registry.vdf"), os.path.expanduser("~/.steam/registry.vdf")):
+    if os.path.isfile(reg):
+        steam_lang = parse_steam_language(reg)
+        if steam_lang:
+            break
+
+manual_lang = ""
+if not steam_installed:
+    lf = os.path.expanduser("~/.local/share/deckybird/lang")
+    if os.path.isfile(lf):
+        try:
+            with open(lf, "r", encoding="utf-8") as f:
+                manual_lang = f.read().strip()
+        except Exception:
+            pass
+
+if steam_installed and steam_lang:
+    lang = steam_lang
+elif not steam_installed and manual_lang:
+    lang = manual_lang
+elif not lang:
+    lang = env_lang or steam_lang
+
 print(lang or "en")
 ' 2>/dev/null || echo "en")"
     export DECKYBIRD_LANG

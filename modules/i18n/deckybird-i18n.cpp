@@ -205,11 +205,6 @@ static std::unordered_map<std::string, std::string>& get_dict() {
     std::string lang = env_lang ? env_lang : "en";
     if (lang.empty()) lang = "en";
 
-    if (lang == "en") {
-        dict["About Ladybird"] = "About DeckyBird";
-        return dict;
-    }
-
     const char* i18n_dir = std::getenv("DECKYBIRD_I18N_DIR");
     if (i18n_dir && *i18n_dir) {
         auto try_load = [&](const std::string& code) -> bool {

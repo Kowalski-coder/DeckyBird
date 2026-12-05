@@ -156,6 +156,39 @@
     const modalBg = document.getElementById("modal-bg");
     const modalBody = document.getElementById("modal-body");
 
+    let i18nDict = {};
+    function tr(s) {
+      return (i18nDict && i18nDict[s]) ? i18nDict[s] : s;
+    }
+    function applyPageI18n() {
+      if (document.title && i18nDict[document.title]) document.title = i18nDict[document.title];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        const p = n.parentElement;
+        if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+        const t = n.nodeValue.trim();
+        if (t && i18nDict[t]) n.nodeValue = n.nodeValue.replace(t, i18nDict[t]);
+      }
+      document.querySelectorAll("[placeholder]").forEach(el => {
+        const ph = el.getAttribute("placeholder");
+        if (ph && i18nDict[ph]) el.setAttribute("placeholder", i18nDict[ph]);
+      });
+      document.querySelectorAll("[title]").forEach(el => {
+        const t = el.getAttribute("title");
+        if (t && i18nDict[t]) el.setAttribute("title", i18nDict[t]);
+      });
+    }
+    const i18nReady = fetch("/api/i18n/dict")
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok && d.dict) {
+          i18nDict = d.dict;
+          applyPageI18n();
+        }
+      })
+      .catch(() => {});
+
     let currentState = null;
 
     function switchTab(tab) {
@@ -174,6 +207,7 @@
     }
 
     async function loadState() {
+      await i18nReady;
       const res = await fetch("/api/ext/state");
       currentState = await res.json();
       autoupdateToggle.checked = currentState.autoupdate_enabled !== false;
@@ -190,8 +224,8 @@
     });
 
     function formatDate(ts) {
-      if (!ts) return "не проверялось";
-      return new Date(ts * 1000).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      if (!ts) return tr("не проверялось");
+      return new Date(ts * 1000).toLocaleString(undefined, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     }
 
     function render() {
@@ -200,12 +234,12 @@
       for (const id of bOrder) {
         const ext = currentState.builtins[id];
         if (!ext) continue;
-        let stat = "Готов к работе";
-        if (id === "ublock") stat = `Заблокировано: ${ext.blocked_count || 0}`;
-        if (id === "decentraleyes") stat = `Локальных кэш-хитов: ${ext.hits || 0}`;
-        if (id === "privacy-badger") stat = `Трекеров: ${Object.keys(ext.domains || {}).length} (блок: ${ext.blocked_count || 0})`;
-        if (id === "ghostprint") stat = "Защита отпечатка";
-        if (id === "vot") stat = "Видео-перевод активен";
+        let stat = tr("Готов к работе");
+        if (id === "ublock") stat = tr("Заблокировано: {n}").replace("{n}", ext.blocked_count || 0);
+        if (id === "decentraleyes") stat = tr("Локальных кэш-хитов: {n}").replace("{n}", ext.hits || 0);
+        if (id === "privacy-badger") stat = tr("Трекеров: {t} (блок: {b})").replace("{t}", Object.keys(ext.domains || {}).length).replace("{b}", ext.blocked_count || 0);
+        if (id === "ghostprint") stat = tr("Защита отпечатка");
+        if (id === "vot") stat = tr("Видео-перевод активен");
 
         const card = document.createElement("div");
         card.className = "ext-card";
@@ -213,17 +247,17 @@
           <div class="ext-head">
             <div>
               <div class="ext-name">${ext.name}</div>
-              <div class="ext-meta">Встроенное • v${ext.version}</div>
+              <div class="ext-meta">${tr("Встроенное • v{v}").replace("{v}", ext.version)}</div>
             </div>
             <label class="toggle">
               <input type="checkbox" ${ext.enabled ? "checked" : ""}>
               <span class="slider"></span>
             </label>
           </div>
-          <div class="ext-desc">${ext.description}</div>
+          <div class="ext-desc">${tr(ext.description)}</div>
           <div class="ext-foot">
             <span class="stat-badge">${stat}</span>
-            ${["ublock", "ghostprint", "privacy-badger"].includes(id) ? '<button class="btn btn-cfg">Настройки</button>' : ""}
+            ${["ublock", "ghostprint", "privacy-badger"].includes(id) ? `<button class="btn btn-cfg">${tr("Настройки")}</button>` : ""}
           </div>
         `;
         card.querySelector("input").addEventListener("change", async (e) => {
@@ -242,7 +276,7 @@
       scriptsGrid.innerHTML = "";
       const scripts = Object.values(currentState.custom || {}).filter(s => s.kind === "userscript");
       if (!scripts.length) {
-        scriptsGrid.innerHTML = '<div style="color:#94a3b8;font-size:12px;">Пользовательские скрипты не добавлены.</div>';
+        scriptsGrid.innerHTML = `<div style="color:#94a3b8;font-size:12px;">${tr("Пользовательские скрипты не добавлены.")}</div>`;
         return;
       }
       for (const sc of scripts) {
@@ -253,7 +287,7 @@
           <div class="ext-head">
             <div>
               <div class="ext-name"></div>
-              <div class="ext-meta">v${sc.version}${sc.author ? " • " + sc.author : ""} • проверка: ${formatDate(sc.last_checked)}</div>
+              <div class="ext-meta">v${sc.version}${sc.author ? " • " + sc.author : ""} • ${tr("проверка: {d}").replace("{d}", formatDate(sc.last_checked))}</div>
             </div>
             <label class="toggle">
               <input type="checkbox" ${sc.enabled ? "checked" : ""}>
@@ -263,14 +297,14 @@
           <div class="ext-desc"></div>
           <div class="ext-foot">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-edit">Редактировать</button>
-              ${hasUpdateUrl ? '<button class="btn btn-upd">Обновить</button>' : ""}
+              <button class="btn btn-edit">${tr("Редактировать")}</button>
+              ${hasUpdateUrl ? `<button class="btn btn-upd">${tr("Обновить")}</button>` : ""}
             </div>
-            <button class="btn btn-danger">Удалить</button>
+            <button class="btn btn-danger">${tr("Удалить")}</button>
           </div>
         `;
         card.querySelector(".ext-name").textContent = sc.name;
-        card.querySelector(".ext-desc").textContent = sc.description || "Пользовательский скрипт";
+        card.querySelector(".ext-desc").textContent = sc.description || tr("Пользовательский скрипт");
         card.querySelector("input").addEventListener("change", async (e) => {
           await fetch("/api/ext/toggle", {
             method: "POST",
@@ -287,7 +321,7 @@
         const updBtn = card.querySelector(".btn-upd");
         if (updBtn) {
           updBtn.onclick = async () => {
-            showStatus(`Проверка обновления: ${sc.name}...`);
+            showStatus(tr("Проверка обновления: {name}...").replace("{name}", sc.name));
             const res = await fetch("/api/ext/check-updates", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -295,9 +329,9 @@
             });
             const d = await res.json();
             if (d.updated && d.updated.length) {
-              showStatus(`Обновлено до v${d.updated[0].version}`);
+              showStatus(tr("Обновлено до v{v}").replace("{v}", d.updated[0].version));
             } else {
-              showStatus(`Скрипт «${sc.name}» уже актуален`);
+              showStatus(tr("Скрипт «{name}» уже актуален").replace("{name}", sc.name));
             }
             loadState();
           };
@@ -318,14 +352,14 @@
       modalBody.className = "modal wide";
       modalBody.innerHTML = "";
       const h = document.createElement("h2");
-      h.textContent = scriptId ? "Редактировать скрипт" : "Новый пользовательский скрипт";
+      h.textContent = scriptId ? tr("Редактировать скрипт") : tr("Новый пользовательский скрипт");
       const ta = document.createElement("textarea");
-      ta.value = initialCode || `// ==UserScript==\n// @name         Мой скрипт\n// @version      1.0\n// @description  Описание скрипта\n// @match        *://*/*\n// @run-at       document-end\n// ==/UserScript==\n\n(() => {\n  console.log("DeckyBird userscript active");\n})();\n`;
+      ta.value = initialCode || `// ==UserScript==\n// @name         My Script\n// @version      1.0\n// @description  Script description\n// @match        *://*/*\n// @run-at       document-end\n// ==/UserScript==\n\n(() => {\n  console.log("DeckyBird userscript active");\n})();\n`;
       const row = document.createElement("div");
       row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
       const saveBtn = document.createElement("button");
       saveBtn.className = "btn btn-primary";
-      saveBtn.textContent = "Сохранить";
+      saveBtn.textContent = tr("Сохранить");
       saveBtn.onclick = async () => {
         const res = await fetch("/api/ext/save-script", {
           method: "POST",
@@ -335,15 +369,15 @@
         const d = await res.json();
         if (d.ok) {
           modalBg.style.display = "none";
-          showStatus(`Сохранено: ${d.extension.name}`);
+          showStatus(tr("Сохранено: {name}").replace("{name}", d.extension.name));
           loadState();
         } else {
-          alert(d.error || "Ошибка сохранения");
+          alert(d.error || tr("Ошибка сохранения"));
         }
       };
       const cancelBtn = document.createElement("button");
       cancelBtn.className = "btn";
-      cancelBtn.textContent = "Отмена";
+      cancelBtn.textContent = tr("Отмена");
       cancelBtn.onclick = () => { modalBg.style.display = "none"; };
       row.append(cancelBtn, saveBtn);
       modalBody.append(h, ta, row);
@@ -353,7 +387,7 @@
     btnNewScript.onclick = () => openScriptEditor("", "");
 
     btnCheckUpdates.onclick = async () => {
-      showStatus("Проверка обновлений всех скриптов...");
+      showStatus(tr("Проверка обновлений всех скриптов..."));
       const res = await fetch("/api/ext/check-updates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -361,9 +395,9 @@
       });
       const d = await res.json();
       if (d.updated && d.updated.length) {
-        showStatus(`Обновлено скриптов: ${d.updated.length}`);
+        showStatus(tr("Обновлено скриптов: {n}").replace("{n}", d.updated.length));
       } else {
-        showStatus(`Проверено: ${d.checked || 0}. Новых версий нет.`);
+        showStatus(tr("Проверено: {n}. Новых версий нет.").replace("{n}", d.checked || 0));
       }
       loadState();
     };
@@ -371,7 +405,7 @@
     btnInstallUrl.onclick = async () => {
       const val = scriptUrlInput.value.trim();
       if (!val) return;
-      showStatus("Загрузка скрипта...");
+      showStatus(tr("Загрузка скрипта..."));
       btnInstallUrl.disabled = true;
       try {
         const res = await fetch("/api/ext/install-url", {
@@ -381,14 +415,14 @@
         });
         const d = await res.json();
         if (d.ok) {
-          showStatus(`Установлено: ${d.extension.name} (v${d.extension.version})`);
+          showStatus(tr("Установлено: {name} (v{v})").replace("{name}", d.extension.name).replace("{v}", d.extension.version));
           scriptUrlInput.value = "";
           loadState();
         } else {
-          showStatus(d.error || "Ошибка загрузки", true);
+          showStatus(d.error || tr("Ошибка загрузки"), true);
         }
       } catch (e) {
-        showStatus("Ошибка: " + e.message, true);
+        showStatus(tr("Ошибка: ") + e.message, true);
       } finally {
         btnInstallUrl.disabled = false;
       }
@@ -408,10 +442,10 @@
         });
         const d = await res.json();
         if (d.ok) {
-          showStatus(`Установлено: ${d.extension.name}`);
+          showStatus(tr("Установлено: {name}").replace("{name}", d.extension.name));
           loadState();
         } else {
-          showStatus(d.error || "Ошибка установки", true);
+          showStatus(d.error || tr("Ошибка установки"), true);
         }
       };
       reader.readAsDataURL(f);
@@ -421,19 +455,19 @@
       modalBody.className = "modal";
       modalBody.innerHTML = "";
       const title = document.createElement("h2");
-      title.textContent = `Настройки: ${ext.name}`;
+      title.textContent = tr("Настройки: {name}").replace("{name}", ext.name);
       modalBody.appendChild(title);
 
       if (id === "ublock") {
         const p = document.createElement("p");
         p.style.cssText = "font-size:12px;color:#94a3b8;";
-        p.textContent = "Дополнительные домены для блокировки (по одному на строку):";
+        p.textContent = tr("Дополнительные домены для блокировки (по одному на строку):");
         const ta = document.createElement("textarea");
         ta.style.minHeight = "140px";
         ta.value = (ext.custom_rules || []).join("\n");
         const saveBtn = document.createElement("button");
         saveBtn.className = "btn btn-primary";
-        saveBtn.textContent = "Сохранить";
+        saveBtn.textContent = tr("Сохранить");
         saveBtn.onclick = async () => {
           await fetch("/api/ext/config", {
             method: "POST",
@@ -447,11 +481,11 @@
       } else if (id === "ghostprint") {
         const cfg = Object.assign({}, ext.config || {});
         const labels = {
-          canvas: "Подмена Canvas 2D",
-          webgl: "Подмена WebGL (Vendor / Renderer)",
-          audio: "Шум AudioContext",
-          navigator: "Нормализация Navigator (CPU/RAM)",
-          webrtc: "Защита WebRTC от утечки IP",
+          canvas: tr("Подмена Canvas 2D"),
+          webgl: tr("Подмена WebGL (Vendor / Renderer)"),
+          audio: tr("Шум AudioContext"),
+          navigator: tr("Нормализация Navigator (CPU/RAM)"),
+          webrtc: tr("Защита WebRTC от утечки IP"),
         };
         for (const [k, label] of Object.entries(labels)) {
           const row = document.createElement("label");
@@ -462,7 +496,7 @@
         }
         const saveBtn = document.createElement("button");
         saveBtn.className = "btn btn-primary";
-        saveBtn.textContent = "Сохранить";
+        saveBtn.textContent = tr("Сохранить");
         saveBtn.onclick = async () => {
           await fetch("/api/ext/config", {
             method: "POST",
@@ -479,16 +513,16 @@
         if (!entries.length) {
           const p = document.createElement("p");
           p.style.cssText = "font-size:12px;color:#94a3b8;";
-          p.textContent = "Трекеры пока не обнаружены. Посетите сайты для автоматического обучения.";
+          p.textContent = tr("Трекеры пока не обнаружены. Посетите сайты для автоматического обучения.");
           modalBody.appendChild(p);
         } else {
           for (const [dom, act] of entries) {
             const row = document.createElement("div");
             row.className = "pb-row";
             row.innerHTML = `<span>${dom}</span><select>
-              <option value="block" ${act === "block" ? "selected" : ""}>Блокировать</option>
-              <option value="cookieblock" ${act === "cookieblock" ? "selected" : ""}>Блок cookies</option>
-              <option value="allow" ${act === "allow" ? "selected" : ""}>Разрешить</option>
+              <option value="block" ${act === "block" ? "selected" : ""}>${tr("Блокировать")}</option>
+              <option value="cookieblock" ${act === "cookieblock" ? "selected" : ""}>${tr("Блок cookies")}</option>
+              <option value="allow" ${act === "allow" ? "selected" : ""}>${tr("Разрешить")}</option>
             </select>`;
             row.querySelector("select").onchange = async (e) => {
               await fetch("/api/ext/config", {
@@ -504,7 +538,7 @@
       }
       const closeBtn = document.createElement("button");
       closeBtn.className = "btn";
-      closeBtn.textContent = "Закрыть";
+      closeBtn.textContent = tr("Закрыть");
       closeBtn.onclick = () => { modalBg.style.display = "none"; };
       modalBody.appendChild(closeBtn);
       modalBg.style.display = "flex";

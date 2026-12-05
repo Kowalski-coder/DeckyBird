@@ -169,6 +169,39 @@
   </div>
 
   <script>
+    let i18nDict = {};
+    function tr(s) {
+      return (i18nDict && i18nDict[s]) ? i18nDict[s] : s;
+    }
+    function applyPageI18n() {
+      if (document.title && i18nDict[document.title]) document.title = i18nDict[document.title];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        const p = n.parentElement;
+        if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+        const t = n.nodeValue.trim();
+        if (t && i18nDict[t]) n.nodeValue = n.nodeValue.replace(t, i18nDict[t]);
+      }
+      document.querySelectorAll("[placeholder]").forEach(el => {
+        const ph = el.getAttribute("placeholder");
+        if (ph && i18nDict[ph]) el.setAttribute("placeholder", i18nDict[ph]);
+      });
+      document.querySelectorAll("[title]").forEach(el => {
+        const t = el.getAttribute("title");
+        if (t && i18nDict[t]) el.setAttribute("title", i18nDict[t]);
+      });
+    }
+    const i18nReady = fetch("/api/i18n/dict")
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok && d.dict) {
+          i18nDict = d.dict;
+          applyPageI18n();
+        }
+      })
+      .catch(() => {});
+
     const params = new URLSearchParams(window.location.search);
     const nameInput = document.getElementById("app-name");
     const urlInput = document.getElementById("app-url");
@@ -246,17 +279,17 @@
       const name = nameInput.value.trim();
       const url = urlInput.value.trim();
       if (!name) {
-        errorBox.textContent = "Пожалуйста, укажите название веб-приложения.";
+        errorBox.textContent = tr("Пожалуйста, укажите название веб-приложения.");
         errorBox.style.display = "block";
         return;
       }
       if (!url) {
-        errorBox.textContent = "Пожалуйста, укажите URL-адрес.";
+        errorBox.textContent = tr("Пожалуйста, укажите URL-адрес.");
         errorBox.style.display = "block";
         return;
       }
       btnCreate.disabled = true;
-      btnCreate.textContent = "Создание...";
+      btnCreate.textContent = tr("Создание...");
       try {
         const res = await fetch("/api/webapps/create", {
           method: "POST",
@@ -274,24 +307,24 @@
           successSection.style.display = "flex";
           if (data.steam_added) {
             successDesc.innerHTML = "";
-            const t1 = document.createTextNode(`Веб-приложение «${data.name}» добавлено в Steam в раздел `);
+            const t1 = document.createTextNode(tr("Веб-приложение «{name}» добавлено в Steam в раздел ").replace("{name}", data.name));
             const b = document.createElement("strong");
-            b.textContent = "Сторонние";
+            b.textContent = tr("Сторонние");
             const t2 = document.createTextNode(".");
             successDesc.append(t1, b, t2);
           } else {
-            successDesc.textContent = `Веб-приложение «${data.name}» успешно создано.`;
+            successDesc.textContent = tr("Веб-приложение «{name}» успешно создано.").replace("{name}", data.name);
           }
         } else {
-          errorBox.textContent = (data && data.error) || "Не удалось создать веб-приложение.";
+          errorBox.textContent = (data && data.error) || tr("Не удалось создать веб-приложение.");
           errorBox.style.display = "block";
         }
       } catch (e) {
-        errorBox.textContent = "Ошибка соединения с сервисом DeckyBird: " + e.message;
+        errorBox.textContent = tr("Ошибка соединения с сервисом DeckyBird: ") + e.message;
         errorBox.style.display = "block";
       } finally {
         btnCreate.disabled = false;
-        btnCreate.textContent = "+ Создать веб-приложение";
+        btnCreate.textContent = tr("+ Создать веб-приложение");
       }
     });
 
@@ -307,13 +340,14 @@
     btnCreateAnother.addEventListener("click", () => switchTab("create"));
 
     async function loadWebApps() {
-      appList.innerHTML = '<div style="color:#94a3b8;font-size:12px;">Загрузка...</div>';
+      await i18nReady;
+      appList.innerHTML = `<div style="color:#94a3b8;font-size:12px;">${tr("Загрузка...")}</div>`;
       try {
         const res = await fetch("/api/webapps/list");
         const data = await res.json();
         const items = data.items || [];
         if (!items.length) {
-          appList.innerHTML = '<div style="color:#94a3b8;font-size:12px;">Пока нет созданных веб-приложений.</div>';
+          appList.innerHTML = `<div style="color:#94a3b8;font-size:12px;">${tr("Пока нет созданных веб-приложений.")}</div>`;
           return;
         }
         appList.innerHTML = "";
@@ -329,8 +363,8 @@
               </div>
             </div>
             <div class="app-foot">
-              <button class="btn btn-primary btn-launch">Запустить</button>
-              <button class="btn btn-danger btn-delete">Удалить</button>
+              <button class="btn btn-primary btn-launch">${tr("Запустить")}</button>
+              <button class="btn btn-danger btn-delete">${tr("Удалить")}</button>
             </div>
           `;
           card.querySelector(".app-name").textContent = item.name;
@@ -353,7 +387,7 @@
           appList.appendChild(card);
         }
       } catch (e) {
-        appList.innerHTML = '<div style="color:#fca5a5;font-size:12px;">Ошибка загрузки списка.</div>';
+        appList.innerHTML = `<div style="color:#fca5a5;font-size:12px;">${tr("Ошибка загрузки списка.")}</div>`;
       }
     }
   </script>

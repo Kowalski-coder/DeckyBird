@@ -464,8 +464,20 @@ def find_i18n_dir():
     return ""
 
 
+LANG_FILE = os.path.expanduser("~/.local/share/deckybird/lang")
+
+
 def get_i18n_dict():
+    steam_ok = webapp_mgr.is_steam_installed()
     lang = os.environ.get("DECKYBIRD_LANG") or "en"
+    if not steam_ok and os.path.isfile(LANG_FILE):
+        try:
+            with open(LANG_FILE, "r", encoding="utf-8") as f:
+                saved = f.read().strip()
+            if saved:
+                lang = saved
+        except Exception:
+            pass
     i18n_dir = find_i18n_dir()
     if i18n_dir:
         for code in (lang, lang.split("-")[0]):
@@ -473,10 +485,24 @@ def get_i18n_dict():
             if os.path.isfile(p):
                 try:
                     with open(p, "r", encoding="utf-8") as f:
-                        return {"ok": True, "lang": lang, "dict": json.load(f)}
+                        return {"ok": True, "lang": lang, "steam_installed": steam_ok, "dict": json.load(f)}
                 except Exception:
                     pass
-    return {"ok": True, "lang": lang, "dict": {"About Ladybird": "About DeckyBird"}}
+    return {"ok": True, "lang": lang, "steam_installed": steam_ok, "dict": {"About Ladybird": "About DeckyBird"}}
+
+
+def set_manual_lang(code: str):
+    if webapp_mgr.is_steam_installed():
+        return {"ok": False, "error": "steam_installed"}
+    code = re.sub(r"[^a-zA-Z0-9_-]", "", (code or "").strip())
+    i18n_dir = find_i18n_dir()
+    if not code or not i18n_dir or not os.path.isfile(os.path.join(i18n_dir, f"{code}.json")):
+        return {"ok": False, "error": "invalid_lang"}
+    os.makedirs(os.path.dirname(LANG_FILE), exist_ok=True)
+    with open(LANG_FILE, "w", encoding="utf-8") as f:
+        f.write(code)
+    os.environ["DECKYBIRD_LANG"] = code
+    return get_i18n_dict()
 
 
 def find_ui_file(subpath: str) -> str:
@@ -834,6 +860,10 @@ class ControlHandler(BaseHTTPRequestHandler):
         elif path == "/api/search-engine":
             body = self._read_json_body()
             self._send_json(200, set_active_search_engine(body.get("engine", "")))
+        elif path == "/api/i18n/lang":
+            body = self._read_json_body()
+            res = set_manual_lang(body.get("lang", ""))
+            self._send_json(200 if res.get("ok") else 400, res)
         elif path == "/api/shortcuts/add":
             body = self._read_json_body()
             self._send_json(200, add_custom_shortcut(body.get("name", ""), body.get("url", "")))
