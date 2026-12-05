@@ -41,6 +41,17 @@ PORT = 8404
 TRANSMISSION_RPC_URL = "http://127.0.0.1:9091/transmission/rpc"
 _tx_session_id = ""
 
+def _is_emulate_no_decky():
+    flag = os.path.join(os.path.expanduser("~"), ".local", "share", "deckybird", "emulate_no_decky")
+    if os.path.isfile(flag):
+        try:
+            with open(flag, "r", encoding="utf-8") as f:
+                return f.read().strip() == "1"
+        except Exception:
+            pass
+    return False
+
+
 def get_homebrew_dir():
     candidates = [
         os.path.expanduser("~/homebrew"),
@@ -397,16 +408,16 @@ def decky_uninstall_plugin(name, timeout=30):
 # Transmission Daemon Setup & RPC Proxy
 # ==============================================================================
 
-def ensure_torrentwolf_zip():
+def ensure_torrentbird_zip():
     base_share = os.path.join(SCRIPT_DIR, "..", "share", "deckywolf", "plugins")
     if not os.path.isdir(base_share):
         base_share = "/usr/share/deckywolf/plugins"
-    prebuilt_zip = os.path.join(base_share, "TorrentWolf.zip")
+    prebuilt_zip = os.path.join(base_share, "TorrentBird.zip")
     if os.path.isfile(prebuilt_zip):
         return prebuilt_zip
 
-    zip_path = "/tmp/TorrentWolf.zip"
-    src_dir = os.path.join(base_share, "TorrentWolf")
+    zip_path = "/tmp/TorrentBird.zip"
+    src_dir = os.path.join(base_share, "TorrentBird")
     if os.path.isdir(src_dir):
         try:
             with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -417,7 +428,7 @@ def ensure_torrentwolf_zip():
                         z.write(full, rel)
             return zip_path
         except Exception as e:
-            print(f"[TorrentWolf] Error building zip: {e}", file=sys.stderr)
+            print(f"[TorrentBird] Error building zip: {e}", file=sys.stderr)
 
     if os.path.isfile(zip_path):
         return zip_path
@@ -624,11 +635,24 @@ class TorrentServiceHandler(BaseHTTPRequestHandler):
 
         if url == "/api/status":
             hb_dir = get_homebrew_dir()
-            decky_installed = os.path.isdir(hb_dir)
+            decky_installed = False if _is_emulate_no_decky() else os.path.isdir(hb_dir)
             decky_token = get_decky_token()
             decky_running = decky_token is not None
 
-            plugin_installed = bool(find_plugin_on_disk(hb_dir, "TorrentWolf") or find_plugin_on_disk(hb_dir, "DeckTorrent"))
+            bird_dir = find_plugin_on_disk(hb_dir, "TorrentBird")
+            legacy_dir = find_plugin_on_disk(hb_dir, "TorrentWolf") or find_plugin_on_disk(hb_dir, "DeckTorrent")
+            plugin_installed = bool(bird_dir or legacy_dir)
+            target_ver = "2.2.0"
+            installed_ver = ""
+            if bird_dir:
+                pkg_p = os.path.join(bird_dir, "package.json")
+                if os.path.isfile(pkg_p):
+                    try:
+                        with open(pkg_p, "r", encoding="utf-8") as pf:
+                            installed_ver = json.load(pf).get("version", "")
+                    except Exception:
+                        pass
+            plugin_update_available = bool(legacy_dir or (bird_dir and installed_ver != target_ver))
 
             # Check transmission
             daemon_running = False
@@ -645,6 +669,10 @@ class TorrentServiceHandler(BaseHTTPRequestHandler):
                 "decky_running": decky_running,
                 "decky_path": hb_dir,
                 "plugin_installed": plugin_installed,
+                "plugin_legacy": bool(legacy_dir),
+                "plugin_update_available": plugin_update_available,
+                "plugin_version": installed_ver,
+                "target_plugin_version": target_ver,
                 "daemon_running": daemon_running,
                 "downloads_dir": downloads_dir,
                 "watch_dir": watch_dir
@@ -668,15 +696,15 @@ class TorrentServiceHandler(BaseHTTPRequestHandler):
                 self.send_json([], 200)
             return
 
-        if url == "/plugins/TorrentWolf.zip":
-            zip_path = ensure_torrentwolf_zip()
+        if url in ("/plugins/TorrentBird.zip", "/plugins/TorrentWolf.zip"):
+            zip_path = ensure_torrentbird_zip()
             if zip_path and os.path.isfile(zip_path):
                 with open(zip_path, "rb") as f:
                     content = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/zip")
                 self.send_header("Content-Length", str(len(content)))
-                self.send_header("Content-Disposition", 'attachment; filename="TorrentWolf.zip"')
+                self.send_header("Content-Disposition", 'attachment; filename="TorrentBird.zip"')
                 self.end_headers()
                 self.wfile.write(content)
                 return
@@ -802,20 +830,30 @@ class TorrentServiceHandler(BaseHTTPRequestHandler):
             self.send_json(res)
             return
 
-        if url == "/api/install-torrentwolf":
+        if url in ("/api/install-torrentbird", "/api/install-torrentwolf"):
             try:
                 # 1. Start transmission daemon and configure paths/libs
                 _ensure_transmission_running()
 
-                # 2. Package and install TorrentWolf plugin via Decky Loader WebSocket
-                ensure_torrentwolf_zip()
+                # 2. Remove legacy TorrentWolf/DeckTorrent if present before installing TorrentBird
+                decky_uninstall_plugin("TorrentWolf")
+                decky_uninstall_plugin("DeckTorrent")
+                hb_dir = get_homebrew_dir()
+                for leg in ["TorrentWolf", "DeckTorrent"]:
+                    lp = os.path.join(hb_dir, "plugins", leg)
+                    if os.path.isdir(lp) and os.access(lp, os.W_OK):
+                        try: shutil.rmtree(lp)
+                        except Exception: pass
+
+                # 3. Package and install TorrentBird plugin via Decky Loader WebSocket
+                ensure_torrentbird_zip()
 
                 decky_token = get_decky_token()
                 if decky_token:
                     install_res = decky_install_plugin(
-                        f"http://127.0.0.1:{PORT}/plugins/TorrentWolf.zip",
-                        "TorrentWolf",
-                        "2.1.0",
+                        f"http://127.0.0.1:{PORT}/plugins/TorrentBird.zip",
+                        "TorrentBird",
+                        "2.2.0",
                         "",
                         timeout=30
                     )
@@ -823,17 +861,16 @@ class TorrentServiceHandler(BaseHTTPRequestHandler):
                         self.send_json({"ok": True, "installed": True})
                         return
                     else:
-                        print(f"[TorrentWolf] Decky install failed: {install_res}", file=sys.stderr)
+                        print(f"[TorrentBird] Decky install failed: {install_res}", file=sys.stderr)
                         err_msg = install_res.get("error", "Установка плагина через Decky Loader не удалась.")
                         self.send_json({"ok": False, "error": err_msg}, 500)
                         return
 
                 # Fallback if Decky Loader daemon is not running:
-                hb_dir = get_homebrew_dir()
-                dest_plugin = os.path.join(hb_dir, "plugins", "TorrentWolf")
-                src_plugin = os.path.join(SCRIPT_DIR, "..", "share", "deckywolf", "plugins", "TorrentWolf")
+                dest_plugin = os.path.join(hb_dir, "plugins", "TorrentBird")
+                src_plugin = os.path.join(SCRIPT_DIR, "..", "share", "deckywolf", "plugins", "TorrentBird")
                 if not os.path.isdir(src_plugin):
-                    src_plugin = "/usr/share/deckywolf/plugins/TorrentWolf"
+                    src_plugin = "/usr/share/deckywolf/plugins/TorrentBird"
 
                 if os.path.isdir(src_plugin):
                     if not os.access(os.path.join(hb_dir, "plugins"), os.W_OK):
@@ -851,15 +888,16 @@ class TorrentServiceHandler(BaseHTTPRequestHandler):
                 self.send_json({"ok": False, "error": str(e)}, 500)
             return
 
-        if url == "/api/uninstall-torrentwolf":
+        if url in ("/api/uninstall-torrentbird", "/api/uninstall-torrentwolf"):
             try:
                 # 1. Uninstall plugin via Decky Loader
+                decky_uninstall_plugin("TorrentBird")
                 decky_uninstall_plugin("TorrentWolf")
                 decky_uninstall_plugin("DeckTorrent")
 
                 hb_dir = get_homebrew_dir()
                 # Remove from filesystem if accessible
-                for p_name in ["TorrentWolf", "DeckTorrent"]:
+                for p_name in ["TorrentBird", "TorrentWolf", "DeckTorrent"]:
                     p_path = os.path.join(hb_dir, "plugins", p_name)
                     if os.path.isdir(p_path) and os.access(p_path, os.W_OK):
                         try: shutil.rmtree(p_path)
@@ -878,7 +916,7 @@ class TorrentServiceHandler(BaseHTTPRequestHandler):
 
         if url == "/api/decky/status":
             hb_dir = get_homebrew_dir()
-            decky_installed = os.path.isdir(hb_dir)
+            decky_installed = False if _is_emulate_no_decky() else os.path.isdir(hb_dir)
             token = get_decky_token()
             running = token is not None
 
@@ -1007,7 +1045,7 @@ def main():
         return
 
     # Background heavy initialization so port 8404 is bound and listening immediately (<10ms)
-    threading.Thread(target=ensure_torrentwolf_zip, daemon=True).start()
+    threading.Thread(target=ensure_torrentbird_zip, daemon=True).start()
     threading.Thread(target=_ensure_transmission_running, daemon=True).start()
 
     print(f"[DeckyWolf] Multithreaded Torrent & Decky service listening on http://127.0.0.1:{PORT}")

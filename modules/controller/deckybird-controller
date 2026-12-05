@@ -283,6 +283,8 @@ class ControllerDaemon:
                             self.ui.write(e.EV_KEY, e.KEY_RIGHT, 1)
                         self.ui.syn()
                         self.dpad_x = new_val
+                        if new_val != 0:
+                            asyncio.create_task(self.broadcast({"action": "dpad_activity"}))
             elif number == 7:  # D-pad Hat0Y (Up/Down)
                 if self.mode == "controller" and self.ui:
                     new_val = -1 if value < -16000 else (1 if value > 16000 else 0)
@@ -297,6 +299,8 @@ class ControllerDaemon:
                             self.ui.write(e.EV_KEY, e.KEY_DOWN, 1)
                         self.ui.syn()
                         self.dpad_y = new_val
+                        if new_val != 0:
+                            asyncio.create_task(self.broadcast({"action": "dpad_activity"}))
         elif type_ == 1:  # Button
             is_down = (value == 1)
             # Only process actions in controller mode

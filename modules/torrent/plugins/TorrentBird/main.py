@@ -149,17 +149,17 @@ class Plugin:
         self.loop = asyncio.get_event_loop()
         self._seen_done: set[int] = set()
         self._primed = False
-        decky.logger.info("TorrentWolf запущен")
+        decky.logger.info("TorrentBird запущен")
         self._watcher = self.loop.create_task(self._watch())
 
     async def _unload(self):
         watcher = getattr(self, "_watcher", None)
         if watcher:
             watcher.cancel()
-        decky.logger.info("TorrentWolf выгружен")
+        decky.logger.info("TorrentBird выгружен")
 
     async def _uninstall(self):
-        decky.logger.info("TorrentWolf удалён")
+        decky.logger.info("TorrentBird удалён")
 
     async def get_snapshot(self, *args, **kwargs) -> dict:
         """Дёргается фронтендом раз в 2 с, пока панель открыта."""

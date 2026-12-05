@@ -264,9 +264,7 @@
           body: JSON.stringify({
             name,
             url,
-            icon_b64: customIconB64,
-            add_kde: false,
-            add_steam: true
+            icon_b64: customIconB64
           })
         });
         const data = await res.json();

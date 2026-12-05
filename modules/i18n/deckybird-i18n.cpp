@@ -1,7 +1,10 @@
 #include <QString>
-#include <dlfcn.h>
+#include <cstdlib>
 #include <cstring>
+#include <dlfcn.h>
+#include <fstream>
 #include <string>
+#include <unordered_map>
 
 struct TransEntry {
     const char* en;
@@ -192,14 +195,66 @@ static std::string strip_mnemonic(const char* src) {
     return out;
 }
 
+static std::unordered_map<std::string, std::string>& get_dict() {
+    static bool initialized = false;
+    static std::unordered_map<std::string, std::string> dict;
+    if (initialized) return dict;
+    initialized = true;
+
+    const char* env_lang = std::getenv("DECKYBIRD_LANG");
+    std::string lang = env_lang ? env_lang : "en";
+    if (lang.empty()) lang = "en";
+
+    if (lang == "en") {
+        dict["About Ladybird"] = "About DeckyBird";
+        return dict;
+    }
+
+    const char* i18n_dir = std::getenv("DECKYBIRD_I18N_DIR");
+    if (i18n_dir && *i18n_dir) {
+        auto try_load = [&](const std::string& code) -> bool {
+            std::string path = std::string(i18n_dir) + "/" + code + ".tsv";
+            std::ifstream in(path);
+            if (!in.is_open()) return false;
+            std::string line;
+            while (std::getline(in, line)) {
+                size_t tab = line.find('\t');
+                if (tab == std::string::npos || tab == 0) continue;
+                std::string k = line.substr(0, tab);
+                std::string v = line.substr(tab + 1);
+                if (!v.empty() && v.back() == '\r') v.pop_back();
+                if (!v.empty()) dict[k] = v;
+            }
+            return !dict.empty();
+        };
+
+        if (!try_load(lang)) {
+            size_t dash = lang.find('-');
+            if (dash != std::string::npos) {
+                try_load(lang.substr(0, dash));
+            }
+        }
+    }
+
+    if (dict.empty() && lang == "ru") {
+        for (const auto& item : kTranslations) {
+            dict[item.en] = item.ru;
+        }
+    }
+    if (dict.find("About Ladybird") == dict.end()) {
+        dict["About Ladybird"] = "About DeckyBird";
+    }
+    return dict;
+}
+
 static const char* lookup_translation(const char* src) {
     if (!src || !*src) return nullptr;
     std::string clean = strip_mnemonic(src);
     if (clean.empty()) return nullptr;
-    for (const auto& item : kTranslations) {
-        if (clean == item.en) {
-            return item.ru;
-        }
+    auto& dict = get_dict();
+    auto it = dict.find(clean);
+    if (it != dict.end()) {
+        return it->second.c_str();
     }
     return nullptr;
 }

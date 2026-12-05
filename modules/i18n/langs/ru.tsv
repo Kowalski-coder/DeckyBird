@@ -1,0 +1,156 @@
+Back	Назад
+Forward	Вперёд
+Reload	Обновить
+Reload Without Cache	Обновить без кэша
+Stop	Остановить
+View Page Source	Исходный код страницы
+Inspect Element	Исследовать элемент
+Inspect	Инструменты разработчика
+Take Screenshot...	Сделать снимок экрана…
+Take Screenshot…	Сделать снимок экрана…
+Report Website Issue...	Сообщить о проблеме сайта…
+Report Website Issue…	Сообщить о проблеме сайта…
+Full Screen	На весь экран
+Exit Full Screen	Выйти из полноэкранного режима
+Undo	Отменить
+Redo	Повторить
+Cut	Вырезать
+Copy	Копировать
+Paste	Вставить
+Paste and Match Style	Вставить без форматирования
+Delete	Удалить
+Select All	Выделить всё
+Look Up	Найти
+Ignore Spelling	Пропустить слово
+Learn Spelling	Запомнить слово
+No Guesses Found	Вариантов не найдено
+Open Link in New Tab	Открыть ссылку в новой вкладке
+Open Link in New Window	Открыть ссылку в новом окне
+Open Link in Private Window	Открыть ссылку в приватном окне
+Copy Link	Копировать адрес ссылки
+Copy Email Address	Копировать email-адрес
+Copy Phone Number	Копировать номер телефона
+Download Linked File	Скачать файл по ссылке
+Save Link As...	Сохранить ссылку как…
+Save Link As…	Сохранить ссылку как…
+Open Image	Открыть изображение
+Open Image in New Tab	Открыть изображение в новой вкладке
+Copy Image	Копировать изображение
+Copy Image Address	Копировать адрес изображения
+Save Image As...	Сохранить изображение как…
+Save Image As…	Сохранить изображение как…
+Open Audio	Открыть аудио
+Open Audio in New Tab	Открыть аудио в новой вкладке
+Copy Audio Address	Копировать адрес аудио
+Open Video	Открыть видео
+Open Video in New Tab	Открыть видео в новой вкладке
+Copy Video Address	Копировать адрес видео
+Play	Воспроизвести
+Pause	Пауза
+Mute	Выключить звук
+Unmute	Включить звук
+Loop	Повтор
+Show Controls	Показать элементы управления
+Hide Controls	Скрыть элементы управления
+Picture in Picture	Картинка в картинке
+Exit Picture in Picture	Выйти из режима «Картинка в картинке»
+File	Файл
+Edit	Правка
+View	Вид
+History	История
+View History	Показать историю
+Bookmarks	Закладки
+Add Bookmark	Добавить закладку
+Bookmark All Tabs...	Добавить все вкладки в закладки…
+Bookmark All Tabs…	Добавить все вкладки в закладки…
+Tools	Инструменты
+Window	Окно
+Help	Справка
+New Tab	Новая вкладка
+New Window	Новое окно
+New Private Window	Новое приватное окно
+Close Tab	Закрыть вкладку
+Close Window	Закрыть окно
+Reopen Closed Tab	Открыть закрытую вкладку
+Duplicate Tab	Дублировать вкладку
+Pin Tab	Закрепить вкладку
+Unpin Tab	Открепить вкладку
+Mute Tab	Выключить звук вкладки
+Unmute Tab	Включить звук вкладки
+Reload Tab	Обновить вкладку
+Close Other Tabs	Закрыть другие вкладки
+Close Tabs to Right	Закрыть вкладки справа
+Always on Top	Поверх всех окон
+Tab Layout	Расположение вкладок
+Tabs on Top	Вкладки сверху
+Tabs on the Side	Вкладки сбоку
+Everything in the Sidebar	Всё на боковой панели
+Downloads	Загрузки
+Settings	Настройки
+Settings...	Настройки…
+Settings…	Настройки…
+Quit	Выход
+Exit	Выход
+Zoom	Масштаб
+Zoom In	Увеличить
+Zoom Out	Уменьшить
+Reset Zoom	Сбросить масштаб
+Find in Page...	Найти на странице…
+Find in Page…	Найти на странице…
+Find Next	Найти далее
+Find Previous	Найти ранее
+Show Sidebar	Показать боковую панель
+Hide Sidebar	Скрыть боковую панель
+Show Bookmarks Bar	Показывать панель закладок
+Bookmark This Page	Добавить страницу в закладки
+Manage Bookmarks	Управление закладками
+Show All History	Показать всю историю
+Clear Browsing Data	Очистить данные браузера
+Clear Browsing Data...	Очистить данные браузера…
+Clear Browsing Data…	Очистить данные браузера…
+About Ladybird	О DeckyBird
+Check for Updates...	Проверить обновления…
+Check for Updates…	Проверить обновления…
+Open File...	Открыть файл…
+Open File…	Открыть файл…
+Save Page As...	Сохранить страницу как…
+Save Page As…	Сохранить страницу как…
+Print...	Печать…
+Print…	Печать…
+Enable DevTools	Включить DevTools
+Disable DevTools	Отключить DevTools
+Force Dark Mode	Принудительная тёмная тема
+Block Pop-ups	Блокировать всплывающие окна
+Enable Scripting	Включить JavaScript
+Task Manager	Диспетчер задач
+Process Manager	Диспетчер процессов
+Translation	Перевод
+Unload Tab	Выгрузить вкладку
+Move to New Window	Переместить в новое окно
+Search Tabs...	Поиск по вкладкам…
+Search Tabs…	Поиск по вкладкам…
+Start a Fresh Private Session...	Начать новую приватную сессию…
+Start a Fresh Private Session…	Начать новую приватную сессию…
+Report a Bug...	Сообщить об ошибке…
+Report a Bug…	Сообщить об ошибке…
+Send Feedback	Отправить отзыв
+Connection is not secure	Соединение не защищено
+Not secure	Не защищено
+Close Current Tab	Закрыть текущую вкладку
+Open Location...	Открыть адрес…
+Open Location…	Открыть адрес…
+Open Next Tab	Следующая вкладка
+Open Previous Tab	Предыдущая вкладка
+Move Focus Between Toolbar and Page	Переключить фокус между панелью и страницей
+Downloads are still in progress.	Загрузки ещё не завершены.
+Context menu	Контекстное меню
+Leave	Покинуть
+Stay	Остаться
+OK	ОК
+Cancel	Отмена
+Close	Закрыть
+Save	Сохранить
+Open	Открыть
+Apply	Применить
+Yes	Да
+No	Нет

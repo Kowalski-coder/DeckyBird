@@ -12,6 +12,53 @@ export PATH="${CURRENTDIR}/usr/bin:${CURRENTDIR}/usr/libexec:${PATH}"
 export LD_LIBRARY_PATH="${CURRENTDIR}/usr/lib:${LD_LIBRARY_PATH:-}"
 export QT_PLUGIN_PATH="${CURRENTDIR}/usr/Qt6/plugins"
 export XDG_DATA_DIRS="${CURRENTDIR}/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export DECKYBIRD_I18N_DIR="${CURRENTDIR}/usr/share/deckybird/i18n"
+
+# Detect system or Steam language for DeckyBird UI localization
+if [ -z "${DECKYBIRD_LANG:-}" ]; then
+    DECKYBIRD_LANG="$(python3 -c '
+import os, re
+STEAM_MAP = {
+    "english": "en", "russian": "ru", "ukrainian": "uk", "belarusian": "be",
+    "german": "de", "french": "fr", "spanish": "es", "latam": "es-419",
+    "italian": "it", "portuguese": "pt", "brazilian": "pt-BR", "polish": "pl",
+    "turkish": "tr", "japanese": "ja", "koreana": "ko", "korean": "ko",
+    "schinese": "zh-CN", "tchinese": "zh-TW", "czech": "cs", "dutch": "nl",
+    "swedish": "sv", "danish": "da", "finnish": "fi", "norwegian": "no",
+    "hungarian": "hu", "romanian": "ro", "bulgarian": "bg", "greek": "el",
+    "thai": "th", "vietnamese": "vi", "indonesian": "id"
+}
+def norm(raw):
+    if not raw: return ""
+    s = raw.split(":")[0].split(".")[0].split("@")[0].strip()
+    if not s or s.upper() in ("C", "POSIX"): return ""
+    sl = s.lower().replace("_", "-")
+    if sl in ("zh-cn", "zh-sg", "zh-hans"): return "zh-CN"
+    if sl in ("zh-tw", "zh-hk", "zh-hant"): return "zh-TW"
+    if sl in ("pt-br",): return "pt-BR"
+    if sl in ("es-419", "es-mx", "es-ar", "es-cl", "es-co"): return "es-419"
+    return sl.split("-")[0]
+
+lang = ""
+for v in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+    lang = norm(os.environ.get(v, ""))
+    if lang:
+        break
+if not lang:
+    for reg in (os.path.expanduser("~/.local/share/Steam/registry.vdf"), os.path.expanduser("~/.steam/registry.vdf")):
+        if os.path.isfile(reg):
+            try:
+                with open(reg, "r", encoding="utf-8", errors="ignore") as f:
+                    m = re.search(r"\"Language\"\s+\"([^\"]+)\"", f.read())
+                if m:
+                    lang = STEAM_MAP.get(m.group(1).lower(), "")
+                    if lang: break
+            except Exception:
+                pass
+print(lang or "en")
+' 2>/dev/null || echo "en")"
+    export DECKYBIRD_LANG
+fi
 
 # SteamOS Game Mode (Gamescope) compatibility & zero-blur 1:1 scaling
 IS_GAMESCOPE=0
@@ -152,14 +199,23 @@ if [ -x "${CURRENTDIR}/usr/bin/deckybird-bridge" ]; then
     export NO_PROXY="localhost,127.0.0.1"
 fi
 
-# Install/update TorrentWolf plugin resources & background torrent service
+# Install/update TorrentBird plugin resources & background torrent service
 if [ -d "${CURRENTDIR}/usr/share/deckywolf" ]; then
     mkdir -p "${HOME}/.local/share/deckywolf"
     cp -rn "${CURRENTDIR}/usr/share/deckywolf"/* "${HOME}/.local/share/deckywolf/" 2>/dev/null || true
+    for sub in torrent plugins transmission; do
+        if [ -d "${CURRENTDIR}/usr/share/deckywolf/$sub" ]; then
+            cp -rf "${CURRENTDIR}/usr/share/deckywolf/$sub" "${HOME}/.local/share/deckywolf/" 2>/dev/null || true
+        fi
+    done
 fi
 
 if [ -x "${CURRENTDIR}/usr/bin/deckybird-torrent-service" ]; then
     mkdir -p "${HOME}/.local/bin"
+    NEED_TORRENT_RESTART=0
+    if [ ! -f "${HOME}/.local/bin/deckybird-torrent-service" ] || ! cmp -s "${CURRENTDIR}/usr/bin/deckybird-torrent-service" "${HOME}/.local/bin/deckybird-torrent-service"; then
+        NEED_TORRENT_RESTART=1
+    fi
     cp -f "${CURRENTDIR}/usr/bin/deckybird-torrent-service" "${HOME}/.local/bin/deckybird-torrent-service"
     chmod +x "${HOME}/.local/bin/deckybird-torrent-service"
 
@@ -183,6 +239,9 @@ WantedBy=default.target
 EOF
             systemctl --user daemon-reload 2>/dev/null || true
             systemctl --user enable --now deckybird-torrent.service 2>/dev/null || true
+            if [ "$NEED_TORRENT_RESTART" = "1" ]; then
+                systemctl --user restart deckybird-torrent.service 2>/dev/null || true
+            fi
         fi
     fi
 fi
@@ -228,7 +287,7 @@ if [ -n "$PRELOAD_LIBS" ]; then
     export LD_PRELOAD="${PRELOAD_LIBS}${LD_PRELOAD:+:${LD_PRELOAD}}"
 fi
 
-# Rewrite .torrent file paths and magnet: links into TorrentWolf web UI URLs
+# Rewrite .torrent file paths and magnet: links into TorrentBird web UI URLs
 FORWARD_ARGS=()
 for arg in "$@"; do
     case "$arg" in

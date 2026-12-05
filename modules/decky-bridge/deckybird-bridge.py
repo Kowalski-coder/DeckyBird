@@ -10,6 +10,8 @@ DeckyBird Bridge Daemon
 import base64
 import gzip
 import http.client
+import importlib.machinery
+import importlib.util
 import json
 import mimetypes
 import os
@@ -56,6 +58,24 @@ for _p in (
 
 import deckybird_webapp_manager as webapp_mgr
 import ext_manager as ext_mgr
+
+
+def _load_torrent_svc():
+    for cand in (
+        os.path.join(SCRIPT_DIR, "deckybird-torrent-service"),
+        os.path.join(SCRIPT_DIR, "..", "torrent", "deckybird-torrent-service"),
+    ):
+        p = os.path.abspath(cand)
+        if os.path.isfile(p):
+            loader = importlib.machinery.SourceFileLoader("deckybird_torrent_svc", p)
+            spec = importlib.util.spec_from_loader("deckybird_torrent_svc", loader)
+            mod = importlib.util.module_from_spec(spec)
+            loader.exec_module(mod)
+            return mod
+    return None
+
+
+torrent_svc = _load_torrent_svc()
 
 BUILTIN_SEARCH_ENGINES = {
     "Bing": "https://www.bing.com/search?q=%s",
@@ -210,6 +230,7 @@ def get_system_status():
         "time": time.strftime("%H:%M"),
         "network": {"type": net_type, "signal": wifi_signal},
         "battery": battery,
+        "steam_installed": webapp_mgr.is_steam_installed(),
     }
 
 
@@ -432,6 +453,32 @@ def find_sound_file(filename: str) -> str:
     return ""
 
 
+def find_i18n_dir():
+    for cand in (
+        os.environ.get("DECKYBIRD_I18N_DIR", ""),
+        os.path.join(SCRIPT_DIR, "..", "share", "deckybird", "i18n"),
+        os.path.join(SCRIPT_DIR, "..", "i18n", "langs"),
+    ):
+        if cand and os.path.isdir(cand):
+            return os.path.abspath(cand)
+    return ""
+
+
+def get_i18n_dict():
+    lang = os.environ.get("DECKYBIRD_LANG") or "en"
+    i18n_dir = find_i18n_dir()
+    if i18n_dir:
+        for code in (lang, lang.split("-")[0]):
+            p = os.path.join(i18n_dir, f"{code}.json")
+            if os.path.isfile(p):
+                try:
+                    with open(p, "r", encoding="utf-8") as f:
+                        return {"ok": True, "lang": lang, "dict": json.load(f)}
+                except Exception:
+                    pass
+    return {"ok": True, "lang": lang, "dict": {"About Ladybird": "About DeckyBird"}}
+
+
 def find_ui_file(subpath: str) -> str:
     for base in (
         os.path.join(SCRIPT_DIR, "..", "webapps", "ui"),
@@ -453,6 +500,77 @@ def is_mincifry_enabled():
             return f.read().strip() != "0"
     except Exception:
         return True
+
+
+def is_decky_loader_installed():
+    for d in (os.path.expanduser("~/homebrew"), "/home/deck/homebrew"):
+        if os.path.isdir(d):
+            return True
+    return False
+
+
+def get_torrent_plugin_status():
+    if not is_decky_loader_installed() or not torrent_svc:
+        return {"plugin_installed": False, "plugin_update_available": False}
+    hb_dir = torrent_svc.get_homebrew_dir()
+    bird_dir = torrent_svc.find_plugin_on_disk(hb_dir, "TorrentBird")
+    legacy_dir = torrent_svc.find_plugin_on_disk(hb_dir, "TorrentWolf") or torrent_svc.find_plugin_on_disk(hb_dir, "DeckTorrent")
+    installed_ver = ""
+    if bird_dir:
+        pkg_p = os.path.join(bird_dir, "package.json")
+        if os.path.isfile(pkg_p):
+            try:
+                with open(pkg_p, "r", encoding="utf-8") as f:
+                    installed_ver = json.load(f).get("version", "")
+            except Exception:
+                pass
+    return {
+        "plugin_installed": bool(bird_dir or legacy_dir),
+        "plugin_update_available": bool(legacy_dir or (bird_dir and installed_ver != "2.2.0")),
+    }
+
+
+def install_or_update_torrentbird():
+    if not torrent_svc:
+        return {"ok": False, "error": "torrent_svc_unavailable"}
+    try:
+        torrent_svc._ensure_transmission_running()
+        torrent_svc.decky_uninstall_plugin("TorrentWolf")
+        torrent_svc.decky_uninstall_plugin("DeckTorrent")
+        hb_dir = torrent_svc.get_homebrew_dir()
+        import shutil
+        for leg in ("TorrentWolf", "DeckTorrent"):
+            lp = os.path.join(hb_dir, "plugins", leg)
+            if os.path.isdir(lp) and os.access(lp, os.W_OK):
+                try:
+                    shutil.rmtree(lp)
+                except Exception:
+                    pass
+        torrent_svc.ensure_torrentbird_zip()
+        if torrent_svc.get_decky_token():
+            res = torrent_svc.decky_install_plugin(
+                f"http://127.0.0.1:{CONTROL_PORT}/plugins/TorrentBird.zip",
+                "TorrentBird",
+                "2.2.0",
+                "",
+                timeout=30,
+            )
+            if res.get("ok"):
+                return {"ok": True, "installed": True}
+            return {"ok": False, "error": res.get("error", "Установка плагина не удалась")}
+        dest_plugin = os.path.join(hb_dir, "plugins", "TorrentBird")
+        src_plugin = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "share", "deckywolf", "plugins", "TorrentBird"))
+        if not os.path.isdir(src_plugin):
+            src_plugin = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "torrent", "plugins", "TorrentBird"))
+        if os.path.isdir(src_plugin):
+            if not os.access(os.path.join(hb_dir, "plugins"), os.W_OK):
+                return {"ok": False, "error": "Служба Decky Loader не активна"}
+            if os.path.isdir(dest_plugin):
+                shutil.rmtree(dest_plugin)
+            shutil.copytree(src_plugin, dest_plugin)
+        return {"ok": True, "installed": True}
+    except Exception as ex:
+        return {"ok": False, "error": str(ex)}
 
 
 def rebuild_ca_bundle():
@@ -602,12 +720,25 @@ class ControlHandler(BaseHTTPRequestHandler):
 
         if path == "/api/mincifry/status":
             self._send_json(200, {"ok": True, "enabled": is_mincifry_enabled()})
+        elif path == "/api/decky/status":
+            st = {"ok": True, "installed": is_decky_loader_installed()}
+            st.update(get_torrent_plugin_status())
+            self._send_json(200, st)
+        elif path == "/plugins/TorrentBird.zip":
+            zp = torrent_svc.ensure_torrentbird_zip() if torrent_svc else None
+            if zp and os.path.isfile(zp):
+                with open(zp, "rb") as f:
+                    self._send_bytes(200, "application/zip", f.read())
+            else:
+                self._send_bytes(404, "text/plain", b"")
         elif path == "/api/system/keyboard":
             self._send_json(200, open_steam_keyboard())
         elif path == "/api/search-engine":
             self._send_json(200, get_active_search_engine())
         elif path == "/api/appearance":
             self._send_json(200, get_appearance_settings())
+        elif path == "/api/i18n/dict":
+            self._send_json(200, get_i18n_dict())
         elif path == "/api/system/status":
             self._send_json(200, get_system_status())
         elif path == "/api/steam/status":
@@ -695,6 +826,9 @@ class ControlHandler(BaseHTTPRequestHandler):
                 f.write("1" if new_state else "0")
             rebuild_ca_bundle()
             self._send_json(200, {"ok": True, "enabled": new_state, "restartRequired": True})
+        elif path == "/api/decky/update-torrentbird":
+            res = install_or_update_torrentbird()
+            self._send_json(200 if res.get("ok") else 500, res)
         elif path == "/api/system/keyboard":
             self._send_json(200, open_steam_keyboard())
         elif path == "/api/search-engine":
@@ -712,8 +846,6 @@ class ControlHandler(BaseHTTPRequestHandler):
                 name=body.get("name"),
                 url=body.get("url"),
                 icon_b64=body.get("icon_b64"),
-                add_kde=body.get("add_kde", False),
-                add_steam=body.get("add_steam", True),
             )
             self._send_json(200, res)
         elif path == "/api/webapps/launch":
@@ -908,7 +1040,7 @@ class SelectiveProxyHandler(BaseHTTPRequestHandler):
                 body = rfile.read(content_len) if content_len > 0 else b""
 
                 # 1. Local deckyloader.ru bridge API
-                if host.lower() in TARGET_HOSTS and path.startswith("/__deckybird_api/"):
+                if host.lower() in TARGET_HOSTS and path.startswith("/__deckybird_api/") and is_decky_loader_installed():
                     api_sub = path[len("/__deckybird_api/"):]
                     target_url = f"http://127.0.0.1:{TORRENT_PORT}/api/decky/{api_sub}"
                     self._proxy_local_json(wfile, target_url, method, headers, body)
@@ -987,7 +1119,7 @@ class SelectiveProxyHandler(BaseHTTPRequestHandler):
                     maybe_capture_shortcut_icon(host, full_url, html)
                     head_inj, body_inj = ext_mgr.get_injection_snippets(full_url)
 
-                    if host.lower() in TARGET_HOSTS and PAGE_SCRIPT_JS:
+                    if host.lower() in TARGET_HOSTS and PAGE_SCRIPT_JS and is_decky_loader_installed():
                         body_inj += f'\n<script id="deckybird-bridge">\n{PAGE_SCRIPT_JS}\n</script>\n'
 
                     if head_inj or body_inj:

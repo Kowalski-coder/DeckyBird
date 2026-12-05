@@ -1,7 +1,7 @@
 {
-  "name": "TorrentWolf",
-  "version": "2.1.0",
-  "description": "Torrent progress and control in Steam Deck Game Mode & DeckyWolf",
+  "name": "TorrentBird",
+  "version": "2.2.0",
+  "description": "Torrent progress and control in Steam Deck Game Mode & DeckyBird",
   "type": "module",
   "scripts": {
     "build": "shx rm -rf dist && rollup -c"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 DeckyBird WebApp Manager
-Handles creation, launching, KDE menu integration, and Steam shortcut management for WebApps.
+Handles creation, launching, and Steam shortcut management for WebApps.
 """
 
 import os
@@ -32,12 +32,8 @@ def _ensure_stdlib_paths():
 _ensure_stdlib_paths()
 
 HOME = os.path.expanduser("~")
-APPLICATIONS_DIR = os.path.join(HOME, ".local", "share", "applications")
 ICONS_DIR = os.path.join(HOME, ".local", "share", "icons")
 WEBAPPS_DIR = os.path.join(HOME, ".local", "share", "deckybird-webapps")
-DESKTOP_DIRS_DIR = os.path.join(HOME, ".local", "share", "desktop-directories")
-MENUS_MERGED_DIR = os.path.join(HOME, ".config", "menus", "applications-merged")
-KMENUEDIT_PATH = os.path.join(HOME, ".config", "menus", "applications-kmenuedit.menu")
 BIN_DIR = os.path.join(HOME, ".local", "bin")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -109,80 +105,6 @@ def sanitize_slug(name: str) -> str:
     slug = re.sub(r'[^a-zA-Z0-9_\-]', '', name.lower().replace(' ', '-'))
     slug = re.sub(r'-+', '-', slug).strip('-')
     return slug or f"webapp-{int(binascii.crc32(name.encode('utf-8')) & 0xffff)}"
-
-
-def ensure_kde_webapps_category():
-    """Configures KDE Application menu with 'Веб-приложения' category and deckybird icon."""
-    os.makedirs(DESKTOP_DIRS_DIR, exist_ok=True)
-    os.makedirs(MENUS_MERGED_DIR, exist_ok=True)
-
-    dir_file = os.path.join(DESKTOP_DIRS_DIR, "deckybird-webapps.directory")
-    dir_content = """[Desktop Entry]
-Type=Directory
-Name=Веб-приложения
-Name[ru]=Веб-приложения
-Name[en]=Web Applications
-Name[be]=Вэб-праграмы
-Name[uk]=Веб-додатки
-Name[de]=Web-Anwendungen
-Name[fr]=Applications Web
-Name[es]=Aplicaciones Web
-Name[it]=Applicazioni Web
-Name[pt]=Aplicações Web
-Name[zh_CN]=Web 应用程序
-Name[ja]=ウェブアプリ
-Comment=DeckyBird Web Applications
-Comment[ru]=Веб-приложения DeckyBird
-Comment[en]=DeckyBird Web Applications
-Icon=deckybird
-"""
-    with open(dir_file, "w", encoding="utf-8") as f:
-        f.write(dir_content)
-
-    for merged_dir in (
-        MENUS_MERGED_DIR,
-        os.path.join(HOME, ".config", "menus", "plasma-applications-merged"),
-    ):
-        os.makedirs(merged_dir, exist_ok=True)
-        menu_file = os.path.join(merged_dir, "deckybird-webapps.menu")
-        menu_content = """<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
-  "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
-<Menu>
-\t<Name>Applications</Name>
-\t<Menu>
-\t\t<Name>WebApps</Name>
-\t\t<Directory>deckybird-webapps.directory</Directory>
-\t\t<Include>
-\t\t\t<Or>
-\t\t\t\t<Category>WebApps</Category>
-\t\t\t\t<Category>X-WebApps</Category>
-\t\t\t</Or>
-\t\t</Include>
-\t</Menu>
-</Menu>
-"""
-        with open(menu_file, "w", encoding="utf-8") as f:
-            f.write(menu_content)
-
-    if os.path.isfile(KMENUEDIT_PATH):
-        try:
-            with open(KMENUEDIT_PATH, "r", encoding="utf-8") as f:
-                c = f.read()
-            if "<Menuname>WebApps</Menuname>" not in c:
-                target = "<Menuname>Internet</Menuname>"
-                if target in c:
-                    c = c.replace(target, target + "\n  <Menuname>WebApps</Menuname>")
-                    with open(KMENUEDIT_PATH, "w", encoding="utf-8") as f:
-                        f.write(c)
-        except Exception as e:
-            print(f"[WebAppManager] Note: kmenuedit update error: {e}", file=sys.stderr)
-
-    sycoca = shutil.which("kbuildsycoca6") or shutil.which("kbuildsycoca5")
-    if sycoca:
-        try:
-            subprocess.run([sycoca, "--noincremental"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception:
-            pass
 
 
 def ensure_launcher_script() -> str:
@@ -321,7 +243,7 @@ def _is_internal_browser_url(url: str) -> bool:
     )
 
 
-def create_webapp(name: str, url: str, icon_b64: str = None, add_kde: bool = False, add_steam: bool = True) -> dict:
+def create_webapp(name: str, url: str, icon_b64: str = None) -> dict:
     name = (name or "").strip()
     url = (url or "").strip()
     if not name:
@@ -399,69 +321,13 @@ def create_webapp(name: str, url: str, icon_b64: str = None, add_kde: bool = Fal
         shutil.copy(icon_dest, os.path.join(ICONS_DIR, f"{icon_name}.png"))
 
     launcher_path = ensure_launcher_script()
-
-    kde_added = False
-    kde_error = ""
-    if add_kde:
-        try:
-            os.makedirs(APPLICATIONS_DIR, exist_ok=True)
-            if not os.access(APPLICATIONS_DIR, os.W_OK):
-                is_gamescope = bool(os.environ.get("GAMESCOPE_WAYLAND_DISPLAY") or os.environ.get("XDG_CURRENT_DESKTOP") == "gamescope")
-                user_name = os.environ.get("USER") or os.path.basename(HOME)
-                if not is_gamescope and shutil.which("pkexec"):
-                    try:
-                        subprocess.run(
-                            ["pkexec", "chown", "-R", f"{user_name}:{user_name}", APPLICATIONS_DIR],
-                            stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL,
-                            timeout=30,
-                        )
-                    except Exception:
-                        pass
-                if not os.access(APPLICATIONS_DIR, os.W_OK):
-                    raise PermissionError(
-                        f"Папка {APPLICATIONS_DIR} принадлежит root. Выполните: sudo chown -R {user_name}:{user_name} {APPLICATIONS_DIR}"
-                    )
-            ensure_kde_webapps_category()
-            desktop_path = os.path.join(APPLICATIONS_DIR, f"deckybird-webapp-{app_id}.desktop")
-            desktop_entry = f"""[Desktop Entry]
-Type=Application
-Name={name}
-Comment=Веб-приложение {name} (DeckyBird)
-Exec="{launcher_path}" "{app_id}"
-Path={app_dir}
-Icon={icon_name}
-Terminal=false
-StartupNotify=true
-StartupWMClass=deckybird-webapp-{app_id}
-Categories=X-WebApps;WebApps;Network;
-"""
-            with open(desktop_path, "w", encoding="utf-8") as f:
-                f.write(desktop_entry)
-            os.chmod(desktop_path, 0o755)
-
-            sycoca = shutil.which("kbuildsycoca6") or shutil.which("kbuildsycoca5")
-            if sycoca:
-                try:
-                    subprocess.run([sycoca, "--noincremental"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                except Exception:
-                    pass
-            kde_added = True
-        except Exception as e:
-            kde_error = str(e)
-            print(f"[WebAppManager] KDE desktop entry error: {e}", file=sys.stderr)
-
-    steam_added = False
-    if add_steam:
-        steam_added = add_to_steam(name, app_id, launcher_path, app_dir, icon_dest)
+    steam_added = add_to_steam(name, app_id, launcher_path, app_dir, icon_dest)
 
     return {
         "ok": True,
         "id": app_id,
         "name": name,
         "url": url,
-        "kde_added": kde_added,
-        "kde_error": kde_error,
         "steam_added": bool(steam_added),
         "message": f"Веб-приложение «{name}» успешно создано!",
     }
@@ -704,15 +570,18 @@ def list_webapps() -> list:
     return results
 
 
+def is_steam_installed() -> bool:
+    return bool(_find_steam_userdata())
+
+
 def delete_webapp(app_id: str) -> dict:
     app_id = sanitize_slug(app_id)
     app_dir = os.path.join(WEBAPPS_DIR, app_id)
-    desktop_file = os.path.join(APPLICATIONS_DIR, f"deckybird-webapp-{app_id}.desktop")
     icon_128 = os.path.join(ICONS_DIR, "hicolor", "128x128", "apps", f"deckybird-webapp-{app_id}.png")
     icon_root = os.path.join(ICONS_DIR, f"deckybird-webapp-{app_id}.png")
 
     remove_from_steam(app_id)
-    for path in (desktop_file, icon_128, icon_root):
+    for path in (icon_128, icon_root):
         if os.path.exists(path):
             try:
                 os.remove(path)
@@ -724,12 +593,6 @@ def delete_webapp(app_id: str) -> dict:
         except Exception:
             pass
 
-    sycoca = shutil.which("kbuildsycoca6") or shutil.which("kbuildsycoca5")
-    if sycoca:
-        try:
-            subprocess.run([sycoca, "--noincremental"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception:
-            pass
     return {"ok": True, "id": app_id, "message": "Веб-приложение успешно удалено"}
 
 

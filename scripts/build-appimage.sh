@@ -84,13 +84,17 @@ fi
 
 if [ -d "$ROOT_DIR/modules/torrent/plugins" ]; then
     cp -a "$ROOT_DIR/modules/torrent/plugins" "$APPDIR/usr/share/deckywolf/"
-    if command -v zip >/dev/null 2>&1 && [ -d "$APPDIR/usr/share/deckywolf/plugins/TorrentWolf" ]; then
-        (cd "$APPDIR/usr/share/deckywolf/plugins" && zip -q -r TorrentWolf.zip TorrentWolf)
+    if command -v zip >/dev/null 2>&1 && [ -d "$APPDIR/usr/share/deckywolf/plugins/TorrentBird" ]; then
+        (cd "$APPDIR/usr/share/deckywolf/plugins" && zip -q -r TorrentBird.zip TorrentBird)
     fi
 fi
 
 if [ -d "$ROOT_DIR/modules/torrent/torrent" ]; then
     cp -a "$ROOT_DIR/modules/torrent/torrent" "$APPDIR/usr/share/deckywolf/"
+fi
+
+if [ -d "$ROOT_DIR/modules/torrent/transmission" ]; then
+    cp -a "$ROOT_DIR/modules/torrent/transmission" "$APPDIR/usr/share/deckywolf/"
 fi
 
 if [ -f "$ROOT_DIR/modules/decky-bridge/deckybird-bridge.py" ]; then
@@ -134,7 +138,11 @@ if [ -f "$ROOT_DIR/modules/startpage/newtab.html" ]; then
     cp -af "$ROOT_DIR/modules/startpage"/* "$APPDIR/usr/share/Lagom/ladybird/about-pages/"
 fi
 
-# i18n module (Russian UI for about-pages + Qt menus LD_PRELOAD hook)
+# i18n module (Multi-language UI for about-pages + Qt menus LD_PRELOAD hook)
+if [ -d "$ROOT_DIR/modules/i18n/langs" ]; then
+    mkdir -p "$APPDIR/usr/share/deckybird/i18n"
+    cp -af "$ROOT_DIR/modules/i18n/langs"/* "$APPDIR/usr/share/deckybird/i18n/"
+fi
 if [ -f "$ROOT_DIR/modules/i18n/deckybird-i18n.so" ]; then
     mkdir -p "$APPDIR/usr/lib"
     cp -f "$ROOT_DIR/modules/i18n/deckybird-i18n.so" "$APPDIR/usr/lib/deckybird-i18n.so"

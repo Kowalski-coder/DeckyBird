@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="page_title">TorrentWolf — Управление торрентами</title>
+  <title data-i18n="page_title">TorrentBird — Управление торрентами</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" type="image/png" href="favicon.png">
@@ -21,8 +21,8 @@
             <rect x="34" y="94" width="60" height="10" rx="5" fill="#00d26a"/>
           </svg>
           <div class="brand-text">
-            <span class="brand-name">TorrentWolf</span>
-            <span class="brand-sub">Decky Loader Edition</span>
+            <span class="brand-name">TorrentBird</span>
+            <span id="brand-sub" class="brand-sub">Decky Loader Edition</span>
           </div>
         </div>
         <div id="decky-badge" class="decky-badge" data-i18n="decky_checking">Проверка окружения...</div>
@@ -39,7 +39,10 @@
             <span id="global-up-speed">0 KB/s</span>
           </div>
         </div>
-        <button id="btn-uninstall-plugin" class="btn btn-danger-outline" style="display: none;" data-i18n="btn_uninstall_plugin" title="Удалить плагин TorrentWolf из Decky Loader">
+        <button id="btn-update-plugin" class="btn btn-primary" style="display: none; padding: 6px 12px; font-size: 12px;" data-i18n="btn_update_plugin" title="Обновить плагин до TorrentBird 2.2.0">
+          Обновить плагин
+        </button>
+        <button id="btn-uninstall-plugin" class="btn btn-danger-outline" style="display: none;" data-i18n="btn_uninstall_plugin" title="Удалить плагин TorrentBird из Decky Loader">
           Удалить плагин
         </button>
 
@@ -72,8 +75,8 @@
       <!-- State 2: Plugin Not Installed -->
       <section id="state-no-plugin" class="status-card" style="display: none;">
         <div class="card-icon info-icon">📥</div>
-        <h2 data-i18n="no_plugin_title">Плагин TorrentWolf не установлен</h2>
-        <p data-i18n="no_plugin_desc">Установите официальный плагин TorrentWolf для Decky Loader, чтобы скачивать торренты в фоновом режиме на Steam Deck.</p>
+        <h2 data-i18n="no_plugin_title">Плагин TorrentBird не установлен</h2>
+        <p data-i18n="no_plugin_desc">Установите официальный плагин TorrentBird для Decky Loader, чтобы скачивать торренты в фоновом режиме на Steam Deck.</p>
         
         <div class="feature-pills">
           <div class="pill" data-i18n="pill_1">⚡ Фоновая загрузка в игровом режиме</div>
@@ -83,7 +86,7 @@
 
         <div class="card-actions">
           <button id="btn-install-plugin" class="btn btn-success btn-lg" data-i18n="btn_install_plugin">
-            Установить плагин TorrentWolf
+            Установить плагин TorrentBird
           </button>
         </div>
         <div id="install-progress" class="install-progress" style="display: none;">
@@ -144,7 +147,7 @@
     <div id="modal-settings" class="modal-backdrop" style="display: none;">
       <div class="modal-window">
         <div class="modal-header">
-          <h3 data-i18n="settings_title">Параметры TorrentWolf (Transmission)</h3>
+          <h3 data-i18n="settings_title">Параметры TorrentBird (Transmission)</h3>
           <button id="btn-close-settings" class="btn-close">&times;</button>
         </div>
         <div class="modal-body">

@@ -1,5 +1,5 @@
 /**
- * TorrentWolf Web Dashboard & Bridge Client
+ * TorrentBird Web Dashboard & Bridge Client
  * Supports all 15 languages from deckyloader.ru + English
  */
 
@@ -9,6 +9,7 @@
   const stateNoPlugin = document.getElementById("state-no-plugin");
   const stateDashboard = document.getElementById("state-dashboard");
 
+  const brandSub = document.getElementById("brand-sub");
   const deckyBadge = document.getElementById("decky-badge");
   const speedIndicator = document.getElementById("speed-indicator");
   const globalDownSpeed = document.getElementById("global-down-speed");
@@ -16,6 +17,7 @@
 
   const btnRecheckDecky = document.getElementById("btn-recheck-decky");
   const btnInstallPlugin = document.getElementById("btn-install-plugin");
+  const btnUpdatePlugin = document.getElementById("btn-update-plugin");
   const btnUninstallPlugin = document.getElementById("btn-uninstall-plugin");
   const installProgress = document.getElementById("install-progress");
 
@@ -132,22 +134,23 @@
   };
 
   const I18N_STRINGS = {
-    page_title: { ru: "TorrentWolf — Управление торрентами", en: "TorrentWolf — Torrent Manager" },
+    page_title: { ru: "TorrentBird — Управление торрентами", en: "TorrentBird — Torrent Manager" },
     decky_checking: { ru: "Проверка окружения...", en: "Checking environment..." },
     decky_active: { ru: "Decky Loader активен", en: "Decky Loader active" },
     decky_installed: { ru: "Decky Loader установлен", en: "Decky Loader installed" },
     decky_synced: { ru: "Синхронизировано с Decky Loader", en: "Synced with Decky Loader" },
+    btn_update_plugin: { ru: "Обновить плагин", en: "Update plugin" },
     btn_uninstall_plugin: { ru: "Удалить плагин", en: "Uninstall plugin" },
     no_decky_title: { ru: "Загрузчик Decky Loader не найден", en: "Decky Loader not found" },
     no_decky_desc: { ru: "Для работы плагина фоновой загрузки торрентов на Steam Deck необходим установленный Decky Loader.", en: "Decky Loader is required for background torrent downloading on Steam Deck." },
     btn_install_decky: { ru: "Установить Decky Loader (deckyloader.ru)", en: "Install Decky Loader (deckyloader.ru)" },
     btn_recheck: { ru: "Повторить проверку", en: "Recheck" },
-    no_plugin_title: { ru: "Плагин TorrentWolf не установлен", en: "TorrentWolf plugin is not installed" },
-    no_plugin_desc: { ru: "Установите официальный плагин TorrentWolf для Decky Loader, чтобы скачивать торренты в фоновом режиме на Steam Deck.", en: "Install the official TorrentWolf plugin for Decky Loader to download torrents in the background on Steam Deck." },
+    no_plugin_title: { ru: "Плагин TorrentBird не установлен", en: "TorrentBird plugin is not installed" },
+    no_plugin_desc: { ru: "Установите официальный плагин TorrentBird для Decky Loader, чтобы скачивать торренты в фоновом режиме на Steam Deck.", en: "Install the official TorrentBird plugin for Decky Loader to download torrents in the background on Steam Deck." },
     pill_1: { ru: "⚡ Фоновая загрузка в игровом режиме", en: "⚡ Background downloads in Gaming Mode" },
     pill_2: { ru: "🔄 Сохранение закачек при смене режимов", en: "🔄 Persistent transfers across modes" },
     pill_3: { ru: "🎮 Быстрый просмотр и управление через меню QAM", en: "🎮 Quick view & control via QAM menu" },
-    btn_install_plugin: { ru: "Установить плагин TorrentWolf", en: "Install TorrentWolf plugin" },
+    btn_install_plugin: { ru: "Установить плагин TorrentBird", en: "Install TorrentBird plugin" },
     install_progress_text: { ru: "Установка плагина и настройка службы Transmission...", en: "Installing plugin & configuring Transmission service..." },
     ph_magnet: { ru: "Вставьте magnet-ссылку или hash...", en: "Paste magnet link or hash..." },
     btn_add: { ru: "Добавить", en: "Add" },
@@ -163,7 +166,7 @@
     ph_search: { ru: "Поиск по названию...", en: "Search by name..." },
     empty_title: { ru: "Нет активных торрентов", en: "No active torrents" },
     empty_desc: { ru: "Добавьте magnet-ссылку или перетащите .torrent файл в это окно", en: "Add a magnet link or drop a .torrent file into this window" },
-    settings_title: { ru: "Параметры TorrentWolf (Transmission)", en: "TorrentWolf Settings (Transmission)" },
+    settings_title: { ru: "Параметры TorrentBird (Transmission)", en: "TorrentBird Settings (Transmission)" },
     settings_group_dirs: { ru: "📁 Папки сохранения", en: "📁 Download Folders" },
     lbl_download_dir: { ru: "Папка для загрузок:", en: "Download folder:" },
     lbl_watch_dir: { ru: "Папка автозагрузки .torrent файлов:", en: "Watch directory for .torrent files:" },
@@ -273,27 +276,50 @@
 
       if (!data.ok) return;
 
-      if (!data.decky_installed) {
-        showState("no-decky");
-        deckyBadge.className = "decky-badge inactive";
-        deckyBadge.textContent = tr("decky_checking");
-        stopPolling();
+      let deckyInstalled = !!data.decky_installed;
+      let pluginInstalled = !!data.plugin_installed;
+      let updateAvailable = !!data.plugin_update_available;
+      try {
+        const bRes = await fetch("http://127.0.0.1:8406/api/decky/status?t=" + Date.now(), { cache: "no-store" });
+        const bData = await bRes.json();
+        if (bData && bData.ok) {
+          deckyInstalled = !!bData.installed;
+          if (typeof bData.plugin_installed === "boolean") pluginInstalled = bData.plugin_installed;
+          if (typeof bData.plugin_update_available === "boolean") updateAvailable = bData.plugin_update_available;
+        }
+      } catch (_) {}
+
+      if (!deckyInstalled) {
+        showState("dashboard");
+        if (brandSub) brandSub.style.display = "none";
+        deckyBadge.style.display = "none";
+        btnUninstallPlugin.style.display = "none";
+        if (btnUpdatePlugin) btnUpdatePlugin.style.display = "none";
+        speedIndicator.style.display = "flex";
+        startPolling();
         return;
       }
 
-      if (!data.plugin_installed) {
+      if (brandSub) brandSub.style.display = "";
+      deckyBadge.style.display = "";
+
+      if (!pluginInstalled) {
         showState("no-plugin");
         deckyBadge.className = "decky-badge";
         deckyBadge.textContent = data.decky_running ? tr("decky_active") : tr("decky_installed");
+        if (btnUpdatePlugin) btnUpdatePlugin.style.display = "none";
         stopPolling();
         return;
       }
 
-      // Both Decky & TorrentWolf are present
+      // Both Decky & TorrentBird are present
       showState("dashboard");
       deckyBadge.className = "decky-badge active";
       deckyBadge.textContent = tr("decky_synced");
       btnUninstallPlugin.style.display = "inline-flex";
+      if (btnUpdatePlugin) {
+        btnUpdatePlugin.style.display = updateAvailable ? "inline-flex" : "none";
+      }
       speedIndicator.style.display = "flex";
 
       startPolling();
@@ -524,7 +550,7 @@
     btnInstallPlugin.disabled = true;
     installProgress.style.display = "flex";
     try {
-      const res = await fetch("/api/install-torrentwolf", { method: "POST" });
+      const res = await fetch("http://127.0.0.1:8406/api/decky/update-torrentbird", { method: "POST" });
       const data = await res.json();
       if (data.ok) {
         setTimeout(checkStatus, 1500);
@@ -540,13 +566,36 @@
     }
   });
 
+  if (btnUpdatePlugin) {
+    btnUpdatePlugin.addEventListener("click", async () => {
+      btnUpdatePlugin.disabled = true;
+      const oldText = btnUpdatePlugin.textContent;
+      btnUpdatePlugin.textContent = "Обновление...";
+      try {
+        const res = await fetch("http://127.0.0.1:8406/api/decky/update-torrentbird", { method: "POST" });
+        const data = await res.json();
+        if (data.ok) {
+          btnUpdatePlugin.style.display = "none";
+          setTimeout(checkStatus, 1000);
+        } else {
+          alert("Ошибка обновления: " + (data.error || "неизвестно"));
+        }
+      } catch (e) {
+        alert("Ошибка запроса: " + e);
+      } finally {
+        btnUpdatePlugin.disabled = false;
+        btnUpdatePlugin.textContent = oldText;
+      }
+    });
+  }
+
   btnUninstallPlugin.addEventListener("click", async () => {
-    if (!confirm("Вы действительно хотите удалить плагин TorrentWolf из Decky Loader?")) return;
+    if (!confirm("Вы действительно хотите удалить плагин TorrentBird из Decky Loader?")) return;
     btnUninstallPlugin.disabled = true;
     const oldText = btnUninstallPlugin.textContent;
     btnUninstallPlugin.textContent = "Удаление...";
     try {
-      const res = await fetch("/api/uninstall-torrentwolf", { method: "POST" });
+      const res = await fetch("/api/uninstall-torrentbird", { method: "POST" });
       const data = await res.json();
       if (data.ok) {
         location.reload();

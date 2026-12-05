@@ -3,7 +3,7 @@
     if (window._deckyBirdI18nInstalled) return;
     window._deckyBirdI18nInstalled = true;
 
-    const DICT = {
+    const RU_DICT = {
         // Common & Settings Tabs
         "Settings": "Настройки",
         "Search settings": "Поиск в настройках",
@@ -315,17 +315,36 @@
         "Show report": "Показать отчёт"
     };
 
-    // Case-insensitive lookup helper
-    const LOWER_DICT = {};
-    for (const [k, v] of Object.entries(DICT)) {
-        LOWER_DICT[k.toLowerCase()] = v;
+    let ACTIVE_DICT = { "About Ladybird": "About DeckyBird" };
+    let LOWER_DICT = { "about ladybird": "About DeckyBird" };
+
+    function setActiveDict(d) {
+        ACTIVE_DICT = d || {};
+        LOWER_DICT = {};
+        for (const [k, v] of Object.entries(ACTIVE_DICT)) {
+            LOWER_DICT[k.toLowerCase()] = v;
+        }
+    }
+
+    // Bootstrap from cache or Russian fallback
+    try {
+        const cached = JSON.parse(localStorage.getItem("deckybird_i18n_cache") || "null");
+        if (cached && cached.dict) {
+            setActiveDict(cached.dict);
+        } else if ((navigator.language || "").toLowerCase().startsWith("ru")) {
+            setActiveDict(RU_DICT);
+        }
+    } catch (_) {
+        if ((navigator.language || "").toLowerCase().startsWith("ru")) {
+            setActiveDict(RU_DICT);
+        }
     }
 
     function translateStr(s) {
         if (!s) return s;
         const trimmed = s.trim();
         if (!trimmed) return s;
-        const hit = DICT[trimmed] || LOWER_DICT[trimmed.toLowerCase()];
+        const hit = ACTIVE_DICT[trimmed] || LOWER_DICT[trimmed.toLowerCase()];
         if (!hit) return s;
         return s.replace(trimmed, hit);
     }
@@ -362,10 +381,26 @@
         }
     }
 
+    function syncRemoteDict() {
+        fetch("http://127.0.0.1:8406/api/i18n/dict")
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.ok && d.dict) {
+                    const dict = d.lang === "ru" ? Object.assign({}, RU_DICT, d.dict) : d.dict;
+                    setActiveDict(dict);
+                    try { localStorage.setItem("deckybird_i18n_cache", JSON.stringify({ lang: d.lang, dict })); } catch (_) {}
+                    translateNode(document.body || document.documentElement);
+                    if (document.title) document.title = translateStr(document.title);
+                }
+            })
+            .catch(() => {});
+    }
+
     function init() {
         hideUpdateCheckControls();
         translateNode(document.body || document.documentElement);
         if (document.title) document.title = translateStr(document.title);
+        syncRemoteDict();
         const obs = new MutationObserver((mutations) => {
             for (const m of mutations) {
                 for (const n of m.addedNodes) {
