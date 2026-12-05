@@ -20,6 +20,7 @@ import ssl
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 import urllib.request
 import zlib
@@ -37,6 +38,11 @@ BUNDLE_PATH = os.path.join(DATA_DIR, "cacert-bundle.pem")
 CA_CERT = os.path.join(DATA_DIR, "bridge-ca.crt")
 CA_KEY = os.path.join(DATA_DIR, "bridge-ca.key")
 HOST_CERTS_DIR = os.path.join(DATA_DIR, "host-certs")
+SHORTCUTS_PATH = os.path.join(DATA_DIR, "shortcuts.json")
+SHORTCUT_ICONS_DIR = os.path.join(DATA_DIR, "shortcut_icons")
+STEAM_AVATAR_PATH = os.path.join(DATA_DIR, "steam_avatar.jpg")
+STEAM_PROFILE_PATH = os.path.join(DATA_DIR, "steam_profile.json")
+_SHORTCUTS_LOCK = threading.Lock()
 
 for _p in (
     os.path.join(SCRIPT_DIR, "..", "webapps"),
@@ -88,14 +94,296 @@ def get_active_search_engine():
     data = load_ladybird_settings()
     se = data.get("searchEngine") or {}
     name = se.get("engine")
+    engines = [{"name": k, "url": v} for k, v in BUILTIN_SEARCH_ENGINES.items()]
+    for custom in se.get("custom") or []:
+        if isinstance(custom, dict) and custom.get("name") and custom.get("url"):
+            engines.append({"name": custom["name"], "url": custom["url"]})
     if not name:
-        return {"ok": True, "name": default_name, "url": default_url}
+        return {"ok": True, "name": default_name, "url": default_url, "engines": engines}
     if name in BUILTIN_SEARCH_ENGINES:
-        return {"ok": True, "name": name, "url": BUILTIN_SEARCH_ENGINES[name]}
+        return {"ok": True, "name": name, "url": BUILTIN_SEARCH_ENGINES[name], "engines": engines}
     for custom in se.get("custom") or []:
         if isinstance(custom, dict) and custom.get("name") == name and custom.get("url"):
-            return {"ok": True, "name": name, "url": custom["url"]}
-    return {"ok": True, "name": default_name, "url": default_url}
+            return {"ok": True, "name": name, "url": custom["url"], "engines": engines}
+    return {"ok": True, "name": default_name, "url": default_url, "engines": engines}
+
+
+def open_steam_keyboard():
+    env = os.environ.copy()
+    for var, orig_var in (
+        ("LD_LIBRARY_PATH", "DECKYBIRD_ORIG_LD_LIBRARY_PATH"),
+        ("PATH", "DECKYBIRD_ORIG_PATH"),
+        ("QT_PLUGIN_PATH", "DECKYBIRD_ORIG_QT_PLUGIN_PATH"),
+        ("XDG_DATA_DIRS", "DECKYBIRD_ORIG_XDG_DATA_DIRS"),
+        ("LD_PRELOAD", "DECKYBIRD_ORIG_LD_PRELOAD"),
+    ):
+        orig = env.get(orig_var)
+        if orig == "__UNSET__":
+            env.pop(var, None)
+        elif orig is not None:
+            env[var] = orig
+    try:
+        subprocess.Popen(
+            ["/usr/bin/steam", "-ifrunning", "steam://open/keyboard"],
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return {"ok": True}
+    except Exception as ex:
+        return {"ok": False, "error": str(ex)}
+
+
+def set_active_search_engine(engine_name: str):
+    cfg_root = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    candidates = [
+        os.path.join(cfg_root, "Ladybird", "Profiles", "default", "Settings.json"),
+        os.path.join(cfg_root, "Ladybird", "Settings.json"),
+    ]
+    settings_path = next((p for p in candidates if os.path.isfile(p)), candidates[0])
+    os.makedirs(os.path.dirname(settings_path), exist_ok=True)
+    try:
+        with open(settings_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        data = {}
+    data.setdefault("searchEngine", {})["engine"] = engine_name
+    with open(settings_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    return get_active_search_engine()
+
+
+def get_system_status():
+    net_type = "offline"
+    wifi_signal = None
+    try:
+        for iface in os.listdir("/sys/class/net"):
+            if iface == "lo":
+                continue
+            state_path = f"/sys/class/net/{iface}/operstate"
+            if not os.path.isfile(state_path):
+                continue
+            with open(state_path, "r", encoding="utf-8", errors="ignore") as f:
+                if f.read().strip() != "up":
+                    continue
+            if os.path.isdir(f"/sys/class/net/{iface}/wireless"):
+                net_type = "wifi"
+                if os.path.isfile("/proc/net/wireless"):
+                    with open("/proc/net/wireless", "r", encoding="utf-8", errors="ignore") as wf:
+                        for line in wf:
+                            if line.strip().startswith(iface + ":"):
+                                parts = line.split()
+                                if len(parts) >= 3:
+                                    try:
+                                        qual = float(parts[2].rstrip("."))
+                                        wifi_signal = max(0, min(100, int(round(qual * 100.0 / 70.0))))
+                                    except Exception:
+                                        pass
+                break
+            else:
+                net_type = "ethernet"
+    except Exception:
+        pass
+
+    battery = None
+    try:
+        for entry in sorted(os.listdir("/sys/class/power_supply")):
+            if not entry.startswith("BAT"):
+                continue
+            cap_p = f"/sys/class/power_supply/{entry}/capacity"
+            st_p = f"/sys/class/power_supply/{entry}/status"
+            if os.path.isfile(cap_p):
+                with open(cap_p, "r", encoding="utf-8", errors="ignore") as f:
+                    cap = int(f.read().strip())
+                st = "Unknown"
+                if os.path.isfile(st_p):
+                    with open(st_p, "r", encoding="utf-8", errors="ignore") as f:
+                        st = f.read().strip()
+                battery = {"capacity": cap, "charging": st.lower() in ("charging", "full")}
+                break
+    except Exception:
+        pass
+
+    return {
+        "ok": True,
+        "time": time.strftime("%H:%M"),
+        "network": {"type": net_type, "signal": wifi_signal},
+        "battery": battery,
+    }
+
+
+def _normalize_shortcut_url(raw_url: str) -> str:
+    u = (raw_url or "").strip()
+    if not u:
+        return ""
+    if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", u):
+        u = "https://" + u
+    return u
+
+
+def _load_custom_shortcuts():
+    with _SHORTCUTS_LOCK:
+        if not os.path.isfile(SHORTCUTS_PATH):
+            return []
+        try:
+            with open(SHORTCUTS_PATH, "r", encoding="utf-8") as f:
+                items = json.load(f)
+            return items if isinstance(items, list) else []
+        except Exception:
+            return []
+
+
+def _save_custom_shortcuts(items):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with _SHORTCUTS_LOCK:
+        with open(SHORTCUTS_PATH, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=2)
+
+
+def _download_bytes(url: str, timeout: int = 8) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) DeckyBird/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read(2 * 1024 * 1024)
+
+
+def add_custom_shortcut(name: str, url: str):
+    norm_url = _normalize_shortcut_url(url)
+    parsed = urllib.parse.urlparse(norm_url)
+    host = (parsed.hostname or "").lower()
+    if not norm_url or not host:
+        return {"ok": False, "error": "invalid_url"}
+    title = (name or "").strip() or host
+    sc_id = f"sc_{int(time.time() * 1000)}_{os.getpid()}"
+    item = {
+        "id": sc_id,
+        "name": title,
+        "url": norm_url,
+        "host": host,
+        "has_icon": False,
+    }
+    items = _load_custom_shortcuts()
+    items.append(item)
+    _save_custom_shortcuts(items)
+
+    def _fetch_icon_bg():
+        try:
+            icon_bytes = webapp_mgr.fetch_favicon_bytes(norm_url)
+            if icon_bytes:
+                os.makedirs(SHORTCUT_ICONS_DIR, exist_ok=True)
+                with open(os.path.join(SHORTCUT_ICONS_DIR, f"{sc_id}.png"), "wb") as f:
+                    f.write(icon_bytes)
+                cur = _load_custom_shortcuts()
+                for it in cur:
+                    if it.get("id") == sc_id:
+                        it["has_icon"] = True
+                        break
+                _save_custom_shortcuts(cur)
+        except Exception:
+            pass
+
+    threading.Thread(target=_fetch_icon_bg, daemon=True).start()
+    return {"ok": True, "item": item}
+
+
+def delete_custom_shortcut(sc_id: str):
+    items = _load_custom_shortcuts()
+    new_items = [x for x in items if x.get("id") != sc_id]
+    _save_custom_shortcuts(new_items)
+    icon_p = os.path.join(SHORTCUT_ICONS_DIR, f"{re.sub(r'[^a-zA-Z0-9_-]', '', sc_id)}.png")
+    if os.path.isfile(icon_p):
+        try:
+            os.remove(icon_p)
+        except Exception:
+            pass
+    return {"ok": True}
+
+
+def maybe_capture_steam_avatar(host: str, html: str):
+    hl = (host or "").lower()
+    if hl not in ("store.steampowered.com", "steamcommunity.com"):
+        return
+    m = re.search(
+        r'class="[^"]*\buser_avatar\b[^"]*"[^>]*>.*?<img[^>]+src="([^"]+avatars[^"]+)"',
+        html,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if not m:
+        m = re.search(
+            r'class="[^"]*\bplayerAvatar\b[^"]*"[^>]*>.*?<img[^>]+src="(https://avatars\.[^"]+)"',
+            html,
+            re.IGNORECASE | re.DOTALL,
+        )
+    if not m:
+        return
+    avatar_url = m.group(1).replace("&amp;", "&")
+
+    def _worker():
+        try:
+            if os.path.isfile(STEAM_PROFILE_PATH):
+                with open(STEAM_PROFILE_PATH, "r", encoding="utf-8") as f:
+                    prev = json.load(f)
+                if prev.get("avatar_url") == avatar_url and os.path.isfile(STEAM_AVATAR_PATH):
+                    return
+            data = _download_bytes(avatar_url, timeout=10)
+            if data:
+                os.makedirs(DATA_DIR, exist_ok=True)
+                with open(STEAM_AVATAR_PATH, "wb") as f:
+                    f.write(data)
+                with open(STEAM_PROFILE_PATH, "w", encoding="utf-8") as f:
+                    json.dump({"avatar_url": avatar_url, "updated_at": int(time.time())}, f)
+        except Exception:
+            pass
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def maybe_capture_shortcut_icon(host: str, full_url: str, html: str):
+    hl = (host or "").lower()
+    hl_bare = hl[4:] if hl.startswith("www.") else hl
+    items = _load_custom_shortcuts()
+    targets = [
+        it for it in items
+        if not it.get("has_icon") and (
+            it.get("host") == hl or (it.get("host", "").removeprefix("www.") == hl_bare)
+        )
+    ]
+    if not targets:
+        return
+
+    icon_href = ""
+    for pat in (
+        r'<link[^>]+rel=["\'](?:apple-touch-icon|icon|shortcut icon)["\'][^>]+href=["\']([^"\']+)["\']',
+        r'<link[^>]+href=["\']([^"\']+)["\'][^>]+rel=["\'](?:apple-touch-icon|icon|shortcut icon)["\']',
+    ):
+        m = re.search(pat, html, re.IGNORECASE)
+        if m:
+            icon_href = m.group(1).strip()
+            break
+    icon_url = urllib.parse.urljoin(full_url, icon_href) if icon_href else f"https://{host}/favicon.ico"
+
+    def _worker():
+        try:
+            data = _download_bytes(icon_url, timeout=8)
+            if not data:
+                data = webapp_mgr.fetch_favicon_bytes(full_url)
+            if not data:
+                return
+            os.makedirs(SHORTCUT_ICONS_DIR, exist_ok=True)
+            cur_items = _load_custom_shortcuts()
+            changed = False
+            for it in cur_items:
+                if any(t.get("id") == it.get("id") for t in targets):
+                    with open(os.path.join(SHORTCUT_ICONS_DIR, f"{it['id']}.png"), "wb") as f:
+                        f.write(data)
+                    it["has_icon"] = True
+                    changed = True
+            if changed:
+                _save_custom_shortcuts(cur_items)
+        except Exception:
+            pass
+
+    threading.Thread(target=_worker, daemon=True).start()
 
 
 def get_appearance_settings():
@@ -127,6 +415,20 @@ def find_page_script():
         if os.path.isfile(candidate):
             with open(candidate, "r", encoding="utf-8") as f:
                 return f.read()
+    return ""
+
+
+def find_sound_file(filename: str) -> str:
+    safe_name = os.path.basename(filename or "")
+    if not safe_name.endswith(".wav"):
+        return ""
+    for base in (
+        os.path.join(SCRIPT_DIR, "..", "share", "Lagom", "ladybird", "about-pages", "sounds"),
+        os.path.join(SCRIPT_DIR, "..", "startpage", "sounds"),
+    ):
+        p = os.path.join(os.path.abspath(base), safe_name)
+        if os.path.isfile(p):
+            return p
     return ""
 
 
@@ -282,6 +584,7 @@ class ControlHandler(BaseHTTPRequestHandler):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -299,10 +602,32 @@ class ControlHandler(BaseHTTPRequestHandler):
 
         if path == "/api/mincifry/status":
             self._send_json(200, {"ok": True, "enabled": is_mincifry_enabled()})
+        elif path == "/api/system/keyboard":
+            self._send_json(200, open_steam_keyboard())
         elif path == "/api/search-engine":
             self._send_json(200, get_active_search_engine())
         elif path == "/api/appearance":
             self._send_json(200, get_appearance_settings())
+        elif path == "/api/system/status":
+            self._send_json(200, get_system_status())
+        elif path == "/api/steam/status":
+            self._send_json(200, {"ok": True, "has_avatar": os.path.isfile(STEAM_AVATAR_PATH)})
+        elif path == "/api/steam/avatar":
+            if os.path.isfile(STEAM_AVATAR_PATH):
+                with open(STEAM_AVATAR_PATH, "rb") as f:
+                    self._send_bytes(200, "image/jpeg", f.read())
+            else:
+                self._send_bytes(404, "text/plain", b"")
+        elif path == "/api/shortcuts":
+            self._send_json(200, {"ok": True, "items": _load_custom_shortcuts()})
+        elif path == "/api/shortcuts/icon":
+            sc_id = re.sub(r"[^a-zA-Z0-9_-]", "", (qs.get("id") or [""])[0])
+            icon_p = os.path.join(SHORTCUT_ICONS_DIR, f"{sc_id}.png")
+            if sc_id and os.path.isfile(icon_p):
+                with open(icon_p, "rb") as f:
+                    self._send_bytes(200, "image/png", f.read())
+            else:
+                self._send_bytes(404, "text/plain", b"")
         elif path == "/webapps":
             p = find_ui_file("webapps.html")
             if p:
@@ -317,6 +642,13 @@ class ControlHandler(BaseHTTPRequestHandler):
                     self._send_bytes(200, "text/html; charset=utf-8", f.read())
             else:
                 self._send_json(404, {"ok": False, "error": "extensions_ui_missing"})
+        elif path.startswith("/sounds/"):
+            p = find_sound_file(path[len("/sounds/"):])
+            if p:
+                with open(p, "rb") as f:
+                    self._send_bytes(200, "audio/wav", f.read())
+            else:
+                self._send_bytes(404, "text/plain", b"")
         elif path.startswith("/ext-res/"):
             rel = path[len("/ext-res/"):]
             ext_id, _, inner = rel.partition("/")
@@ -363,6 +695,17 @@ class ControlHandler(BaseHTTPRequestHandler):
                 f.write("1" if new_state else "0")
             rebuild_ca_bundle()
             self._send_json(200, {"ok": True, "enabled": new_state, "restartRequired": True})
+        elif path == "/api/system/keyboard":
+            self._send_json(200, open_steam_keyboard())
+        elif path == "/api/search-engine":
+            body = self._read_json_body()
+            self._send_json(200, set_active_search_engine(body.get("engine", "")))
+        elif path == "/api/shortcuts/add":
+            body = self._read_json_body()
+            self._send_json(200, add_custom_shortcut(body.get("name", ""), body.get("url", "")))
+        elif path == "/api/shortcuts/delete":
+            body = self._read_json_body()
+            self._send_json(200, delete_custom_shortcut(body.get("id", "")))
         elif path == "/api/webapps/create":
             body = self._read_json_body()
             res = webapp_mgr.create_webapp(
@@ -640,6 +983,8 @@ class SelectiveProxyHandler(BaseHTTPRequestHandler):
 
                     html = resp_body.decode("utf-8", errors="ignore")
                     full_url = f"https://{host}{path}"
+                    maybe_capture_steam_avatar(host, html)
+                    maybe_capture_shortcut_icon(host, full_url, html)
                     head_inj, body_inj = ext_mgr.get_injection_snippets(full_url)
 
                     if host.lower() in TARGET_HOSTS and PAGE_SCRIPT_JS:

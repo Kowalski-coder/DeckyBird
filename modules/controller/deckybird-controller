@@ -77,7 +77,10 @@ class ControllerDaemon:
         # Stick states (-32768 to 32767)
         self.rx = 0
         self.ry = 0
+        self.lx = 0
         self.ly = 0
+        self._stick_nav_dir = None
+        self._stick_nav_next = 0.0
 
         self.scroll_accum = 0.0
         self.clients = set()
@@ -247,6 +250,8 @@ class ControllerDaemon:
                 self.rx = value
             elif number == 4:  # Right stick Y
                 self.ry = value
+            elif number == 0:  # Left stick X
+                self.lx = value
             elif number == 1:  # Left stick Y
                 self.ly = value
             elif number == 2:  # Left Trigger (L2) -> Right Mouse Click
@@ -317,7 +322,9 @@ class ControllerDaemon:
                     self.ui.write(e.EV_KEY, e.BTN_MIDDLE, 1 if is_down else 0)
                     self.ui.syn()
             elif is_down:
-                if number == 1:  # B button
+                if number == 0:  # A button
+                    asyncio.create_task(self.broadcast({"action": "btn_a"}))
+                elif number == 1:  # B button
                     if self.modifier_held:
                         self.send_key_combo(e.KEY_LEFTCTRL, e.KEY_W)
                         asyncio.create_task(self.broadcast({"action": "close_tab"}))
@@ -485,6 +492,25 @@ class ControllerDaemon:
                         self.scroll_accum -= steps
                 else:
                     self.scroll_accum = 0.0
+
+                # Left stick 4-way UI navigation events over WebSocket (for Big Picture startpage)
+                if self.clients:
+                    nav_dz = 18000
+                    sdir = None
+                    if abs(self.lx) > abs(self.ly):
+                        if self.lx < -nav_dz: sdir = "left"
+                        elif self.lx > nav_dz: sdir = "right"
+                    else:
+                        if self.ly < -nav_dz: sdir = "up"
+                        elif self.ly > nav_dz: sdir = "down"
+                    now_t = time.monotonic()
+                    if sdir:
+                        if sdir != self._stick_nav_dir or now_t >= self._stick_nav_next:
+                            self._stick_nav_next = now_t + (0.30 if sdir != self._stick_nav_dir else 0.14)
+                            self._stick_nav_dir = sdir
+                            asyncio.create_task(self.broadcast({"action": "stick_nav", "dir": sdir}))
+                    else:
+                        self._stick_nav_dir = None
 
             await asyncio.sleep(0.008)
 

@@ -4,7 +4,7 @@
   "restorePreviousSession": true,
   "appearance": {
     "showMenuBar": false,
-    "showBookmarksBar": "onNewTabPage",
+    "showBookmarksBar": "never",
     "interfaceTheme": "dark",
     "websiteColorScheme": "dark",
     "colorTheme": "harbor"

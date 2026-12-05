@@ -3,380 +3,904 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DeckyBird — Новая вкладка</title>
+    <meta name="color-scheme" content="dark" />
+    <title>DeckyBird — Главная</title>
     <link rel="icon" type="image/png" href="resource://icons/48x48/app-browser.png" />
     <style>
         :root {
-            --bg: #0f141c;
-            --bg-top: #1b2838;
-            --surface: #18202c;
-            --surface-hover: #212c3d;
-            --surface-soft: rgba(24, 32, 44, 0.65);
-            --input-bg: #0f141c;
-            --border: rgba(255, 255, 255, 0.08);
-            --accent: #3b82f6;
-            --accent-2: #6366f1;
-            --accent-border: rgba(59, 130, 246, 0.45);
-            --text: #eef2f7;
-            --title-text: #ffffff;
-            --muted: #94a3b8;
-            --green: #22c55e;
+            --bg: #0e141b;
+            --hero-a: #1b2838;
+            --hero-b: #101926;
+            --surface: #18212d;
+            --surface-2: #222e3d;
+            --text: #f3f6fa;
+            --muted: #93a4b8;
+            --accent: #1a9fff;
+            --green: #59bf40;
             --amber: #f59e0b;
-            --shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+            --red: #ef4444;
+            --focus-ring: #ffffff;
+            --focus-glow: rgba(26, 159, 255, 0.55);
+            --footer-bg: rgba(9, 13, 18, 0.94);
         }
-        html[data-theme="light"] {
-            --bg: #f1f5f9;
-            --bg-top: #dbeafe;
-            --surface: #ffffff;
-            --surface-hover: #f8fafc;
-            --surface-soft: rgba(255, 255, 255, 0.78);
-            --input-bg: #f1f5f9;
-            --border: rgba(15, 23, 42, 0.1);
-            --text: #0f172a;
-            --title-text: #0f172a;
-            --muted: #475569;
-            --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
-            color-scheme: light;
-        }
+
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        html {
-            background-color: var(--bg);
-            color-scheme: dark;
+
+        html, body {
             width: 100%;
             height: 100%;
             overflow: hidden;
-        }
-        body {
-            background: radial-gradient(circle at top center, var(--bg-top) 0%, var(--bg) 68%);
+            background: var(--bg);
             color: var(--text);
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            user-select: none;
+        }
+
+        /* Atmospheric Big Picture backdrop */
+        .backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(ellipse 85% 65% at 50% 18%, var(--hero-a) 0%, var(--hero-b) 48%, var(--bg) 82%);
+            transition: background 0.45s ease;
+        }
+        .backdrop-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: linear-gradient(180deg, rgba(14, 20, 27, 0.25) 0%, rgba(14, 20, 27, 0.15) 35%, rgba(14, 20, 27, 0.88) 78%, var(--bg) 100%);
+            pointer-events: none;
+        }
+
+        .shell {
+            position: relative;
+            z-index: 1;
             width: 100%;
             height: 100%;
-            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Top bar (Search + System Status + Steam Avatar) */
+        .topbar {
+            position: relative;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 12px 24px;
+            background: linear-gradient(180deg, rgba(10, 14, 20, 0.72) 0%, rgba(10, 14, 20, 0) 100%);
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1;
+            max-width: 780px;
+            display: flex;
+            align-items: center;
+            background: rgba(28, 37, 49, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 6px;
+            height: 40px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        }
+        .search-wrap.is-focused {
+            transform: scale(1.015);
+            border-color: var(--focus-ring);
+            box-shadow: 0 0 0 2px var(--accent), 0 8px 24px rgba(26, 159, 255, 0.38);
+        }
+
+        .search-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10px 0 12px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: #f1f5f9;
+            font-size: 14px;
+            font-weight: 500;
+            font-family: inherit;
+        }
+        .search-input::placeholder {
+            color: #94a3b8;
+        }
+
+        .engine-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 30px;
+            margin-right: 5px;
+            padding: 0 10px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            font-size: 12px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
+        }
+        .engine-btn:hover, .engine-btn.focused {
+            background: rgba(26, 159, 255, 0.25);
+            color: #ffffff;
+        }
+        .engine-btn.focused {
+            outline: 2px solid var(--accent);
+            transform: scale(1.05);
+        }
+
+        .engine-menu {
+            position: absolute;
+            top: 46px;
+            right: 0;
+            min-width: 190px;
+            background: #161e29;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 8px;
+            padding: 6px;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 100;
+        }
+        .engine-menu.open { display: flex; }
+        .engine-opt {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            text-align: left;
+        }
+        .engine-opt:hover, .engine-opt.active {
+            background: rgba(26, 159, 255, 0.22);
+            color: #ffffff;
+        }
+
+        /* Right system indicators */
+        .sys-tray {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-shrink: 0;
+        }
+
+        .sys-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #e2e8f0;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+        }
+        .sys-item.hidden { display: none; }
+
+        .steam-btn {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 6px;
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            background: #171d25;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        }
+        .steam-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .steam-btn:hover, .steam-btn.focused {
+            transform: scale(1.12);
+            border-color: var(--focus-ring);
+            box-shadow: 0 0 18px var(--focus-glow);
+        }
+
+        /* Hero info & Carousel area */
+        .center-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding-bottom: 18px;
+            min-height: 0;
+        }
+
+        .hero-meta {
+            padding: 0 48px 4px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-height: 58px;
+        }
+        .hero-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            flex-shrink: 0;
+            display: none;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
+        }
+        .hero-logo.visible {
+            display: block;
+        }
+        .hero-text {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .hero-title {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+            text-shadow: 0 3px 14px rgba(0, 0, 0, 0.7);
+        }
+        .hero-desc {
+            font-size: 14px;
+            color: #cbd5e1;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+        }
+
+        .carousel-viewport {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
+            padding: 44px 48px 46px;
+            scrollbar-width: none;
+        }
+        .carousel-viewport::-webkit-scrollbar { display: none; }
+
+        .carousel-track {
+            display: flex;
+            align-items: flex-end;
+            gap: 18px;
+            width: max-content;
+        }
+
+        .tile {
+            position: relative;
+            width: 180px;
+            height: 222px;
+            border-radius: 8px;
+            background: linear-gradient(160deg, #1f2a38 0%, #121822 100%);
+            border: 2px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 24px 20px;
-            transition: background 0.25s ease, color 0.2s ease;
-        }
-        .container {
-            width: 100%;
-            max-width: 880px;
-            display: flex;
-            flex-direction: column;
-            gap: 28px;
-        }
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
             gap: 16px;
-        }
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-        .brand-logo {
-            width: 64px;
-            height: 64px;
+            padding: 18px 14px;
+            text-decoration: none;
+            color: var(--text);
+            cursor: pointer;
             flex-shrink: 0;
+            transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
         }
-        .brand h1 {
-            font-size: 30px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            color: var(--title-text);
+        .tile.focused {
+            transform: scale(1.08) translateY(-3px);
+            border-color: var(--focus-ring);
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.92), 0 12px 24px rgba(0, 0, 0, 0.65), 0 0 18px var(--focus-glow);
+            z-index: 5;
         }
-        .badges {
+
+        .tile-glow {
+            position: absolute;
+            inset: 0;
+            border-radius: 6px;
+            opacity: 0.22;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+        .tile.focused .tile-glow { opacity: 0.42; }
+
+        .tile-icon-box {
+            position: relative;
+            z-index: 1;
+            width: 84px;
+            height: 84px;
+            border-radius: 18px;
+            background: rgba(14, 20, 27, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.12);
             display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
             align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
         }
-        .pill {
+        .tile-icon-box img {
+            width: 56px;
+            height: 56px;
+            object-fit: contain;
+        }
+        .tile-monogram {
+            font-size: 32px;
+            font-weight: 800;
+            color: #ffffff;
+            text-transform: uppercase;
+        }
+
+        .tile-title {
+            position: relative;
+            z-index: 1;
+            font-size: 15px;
+            font-weight: 700;
+            text-align: center;
+            color: #ffffff;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .tile-sub {
+            position: relative;
+            z-index: 1;
+            font-size: 11px;
+            color: var(--muted);
+            text-align: center;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .tile-del {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 3;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(15, 23, 42, 0.85);
+            color: #f87171;
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+        .tile.focused .tile-del { opacity: 1; }
+        .tile-del:hover { transform: scale(1.12); background: #991b1b; color: #ffffff; }
+
+        /* Add shortcut tile */
+        .tile-add {
+            background: rgba(24, 33, 45, 0.65);
+            border: 2px dashed rgba(255, 255, 255, 0.24);
+        }
+        .tile-add .tile-icon-box {
+            background: rgba(26, 159, 255, 0.14);
+            border-color: rgba(26, 159, 255, 0.35);
+            font-size: 38px;
+            font-weight: 300;
+            color: var(--accent);
+        }
+
+        /* Bottom Action Links (above hints bar) */
+        .bottom-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            padding: 8px 24px 12px;
+        }
+        .nav-pill {
             display: inline-flex;
             align-items: center;
-            gap: 7px;
-            padding: 8px 14px;
-            border-radius: 999px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            font-size: 12px;
-            color: var(--muted);
-        }
-        button.pill {
-            cursor: pointer;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 2px solid transparent;
+            background: transparent;
+            color: #9fb0c5;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-decoration: none;
             font-family: inherit;
-            transition: background 0.15s ease, border-color 0.15s ease;
+            cursor: pointer;
+            transition: color 0.15s ease, background 0.15s ease, transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
         }
-        button.pill:hover {
-            background: var(--surface-hover);
-            border-color: var(--accent-border);
-            color: var(--text);
+        .nav-pill:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
         }
-        .dot {
+        .nav-pill.focused {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+            border-color: var(--focus-ring);
+            transform: scale(1.07);
+            box-shadow: 0 0 18px var(--focus-glow);
+        }
+        .status-dot {
             width: 8px;
             height: 8px;
             border-radius: 50%;
             background: var(--green);
+            box-shadow: 0 0 8px rgba(89, 191, 64, 0.7);
         }
-        .dot.off {
+        .status-dot.off {
             background: var(--amber);
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
         }
-        .search-box {
+
+        /* Steam Big Picture Controller Hints Footer */
+        .footer-hints {
             display: flex;
             align-items: center;
-            gap: 10px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 8px 12px;
-            box-shadow: var(--shadow);
+            justify-content: space-between;
+            gap: 16px;
+            padding: 10px 24px;
+            background: var(--footer-bg);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            color: #cbd5e1;
         }
-        .engine-badge {
-            background: var(--input-bg);
-            color: var(--muted);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 8px 12px;
-            font-size: 13px;
-            font-weight: 600;
-            white-space: nowrap;
-            text-decoration: none;
-            cursor: pointer;
-            transition: border-color .15s, color .15s;
+        .hint-group {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
         }
-        .engine-badge:hover {
-            border-color: var(--accent);
-            color: var(--text);
+        .hint {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
         }
-        .search-box input {
-            flex: 1;
-            background: transparent;
-            border: none;
-            color: var(--text);
-            font-size: 16px;
-            padding: 8px 6px;
-            outline: none;
+        .hint.hidden { display: none; }
+        .glyph-img {
+            width: 22px;
+            height: 22px;
+            display: block;
+            object-fit: contain;
         }
-        .search-box button {
-            background: linear-gradient(135deg, var(--accent), var(--accent-2));
-            color: white;
-            border: none;
-            border-radius: 10px;
-            padding: 10px 20px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
+        .glyph-img.wide {
+            width: 28px;
+            height: 22px;
         }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-            gap: 14px;
+
+        /* Add Shortcut Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(8, 12, 18, 0.78);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
         }
-        .card {
+        .modal-backdrop.open { display: flex; }
+        .modal {
+            width: 100%;
+            max-width: 440px;
+            background: #1b2430;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            padding: 18px;
-            border-radius: 16px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            text-decoration: none;
-            color: var(--text);
-            box-shadow: var(--shadow);
-            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+            gap: 16px;
         }
-        .card:hover {
-            transform: translateY(-2px);
-            background: var(--surface-hover);
-            border-color: var(--accent-border);
+        .modal h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffffff;
         }
-        .card-logo {
-            width: 38px;
-            height: 38px;
-            object-fit: contain;
-            border-radius: 8px;
-        }
-        .card-title { font-size: 15px; font-weight: 600; }
-        .card-desc { font-size: 12px; color: var(--muted); }
-        .hints {
+        .field {
             display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            padding: 14px 18px;
-            border-radius: 14px;
-            background: var(--surface-soft);
-            border: 1px solid var(--border);
+            flex-direction: column;
+            gap: 6px;
+        }
+        .field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .field input {
+            height: 42px;
+            padding: 0 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: #0e141b;
+            color: #ffffff;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+        }
+        .field input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(26, 159, 255, 0.35);
+        }
+        .modal-note {
             font-size: 12px;
             color: var(--muted);
-            justify-content: center;
+            line-height: 1.4;
         }
-        .hints span strong { color: var(--text); }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .m-btn {
+            height: 38px;
+            padding: 0 18px;
+            border-radius: 6px;
+            border: none;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .m-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+        }
+        .m-btn.primary {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .m-btn:hover { filter: brightness(1.1); }
     </style>
 </head>
 <body>
-    <main class="container">
-        <div class="header">
-            <div class="brand">
-                <svg class="brand-logo" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-label="DeckyBird Logo">
-                    <defs>
-                        <radialGradient id="db-circle" cx="35%" cy="30%" r="75%">
-                            <stop offset="0%" stop-color="#ffffff"/>
-                            <stop offset="45%" stop-color="#9be7ff"/>
-                            <stop offset="100%" stop-color="#8b5cf6"/>
-                        </radialGradient>
-                        <linearGradient id="db-arc" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stop-color="#f8fafc"/>
-                            <stop offset="100%" stop-color="#cbd5e1"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M 224 44 A 212 212 0 0 1 224 468 L 224 402 A 146 146 0 0 0 224 110 Z" fill="url(#db-arc)"/>
-                    <circle cx="212" cy="256" r="118" fill="url(#db-circle)"/>
-                    <g transform="translate(212, 256) scale(0.28) translate(-512, -512)">
-                        <path fill="none" stroke="#141824" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"
-                            d="M512 512 L543.25 549.77 L574.05 585.96 L603.5 619.01 L631.15 647.34 L656.55 669.82 L679.04 685.11 L698.37 693.2 L714.11 693.2 L725.8 685.11 L733.44 669.82 L736.59 647.34 L735.69 619.01 L730.07 585.96 L720.41 549.77 L706.69 512 L689.16 474.23 L668.24 438.04 L644.19 404.99 L617.44 376.66 L588.89 354.18 L558.76 338.89 L527.74 330.8 L496.26 330.8 L465.24 338.89 L435.11 354.18 L406.56 376.66 L379.81 404.99 L355.76 438.04 L334.84 474.23 L317.31 512 L303.59 549.77 L293.93 585.96 L288.31 619.01 L287.41 647.34 L290.56 669.82 L298.2 685.11 L309.89 693.2 L325.63 693.2 L344.96 685.11 L367.45 669.82 L392.85 647.34 L420.5 619.01 L449.95 585.96 L480.75 549.77 L512 512 L543.25 474.23 L574.05 438.04 L603.5 404.99 L631.15 376.66 L656.55 354.18 L679.04 338.89 L698.37 330.8 L714.11 330.8 L725.8 338.89 L733.44 354.18 L736.59 376.66 L735.69 404.99 L730.07 438.04 L720.41 474.23 L706.69 512 L689.16 549.77 L668.24 585.96 L644.19 619.01 L617.44 647.34 L588.89 669.82 L558.76 685.11 L527.74 693.2 L496.26 693.2 L465.24 685.11 L435.11 669.82 L406.56 647.34 L379.81 619.01 L355.76 585.96 L334.84 549.77 L317.31 512 L303.59 474.23 L293.93 438.04 L288.31 404.99 L287.41 376.66 L290.56 354.18 L298.2 338.89 L309.89 330.8 L325.63 330.8 L344.96 338.89 L367.45 354.18 L392.85 376.66 L420.5 404.99 L449.95 438.04 L480.75 474.23Z"/>
-                    </g>
-                </svg>
-                <div>
-                    <h1>DeckyBird</h1>
+    <div class="backdrop" id="backdrop"></div>
+    <div class="backdrop-vignette"></div>
+
+    <div class="shell">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <form class="search-wrap" id="searchForm">
+                <span class="search-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </span>
+                <input type="text" class="search-input" id="searchInput" placeholder="Поиск в Yandex или введите адрес..." autocomplete="off" />
+                <button type="button" class="engine-btn" id="engineBtn" title="Выбрать поисковую систему">
+                    <span id="engineLabel">Yandex</span>
+                    <span>▾</span>
+                </button>
+                <div class="engine-menu" id="engineMenu"></div>
+            </form>
+
+            <div class="sys-tray">
+                <div class="sys-item" id="netItem" title="Сеть">
+                    <span id="netIcon"></span>
+                </div>
+                <div class="sys-item hidden" id="batItem" title="Батарея">
+                    <span id="batIcon"></span>
+                    <span id="batText"></span>
+                </div>
+                <div class="sys-item" id="clockText">--:--</div>
+                <a class="steam-btn" id="steamBtn" href="https://store.steampowered.com/" title="Открыть Steam Store">
+                    <img id="steamAvatarImg" alt="Steam" style="display:none;" />
+                    <svg id="steamFallbackIcon" width="22" height="22" viewBox="0 0 24 24" fill="#cbd5e1">
+                        <path d="M12 2a10 10 0 0 0-9.96 9.04l5.35 2.21a2.84 2.84 0 0 1 1.6-.49l2.4-3.48v-.05a3.78 3.78 0 1 1 3.78 3.78h-.09l-3.42 2.44a2.84 2.84 0 0 1-5.64.45l-3.82-1.58A10 10 0 1 0 12 2zm-3.87 13.8-1.26-.52a2.13 2.13 0 0 0 3.93.14 2.13 2.13 0 0 0-2.67.38zm7.04-4.27a2.52 2.52 0 1 0 0-5.04 2.52 2.52 0 0 0 0 5.04zm0-4.08a1.56 1.56 0 1 1 0 3.12 1.56 1.56 0 0 1 0-3.12z"/>
+                    </svg>
+                </a>
+            </div>
+        </header>
+
+        <!-- Center Stage: Hero text + Shortcut Carousel -->
+        <main class="center-stage">
+            <div class="hero-meta">
+                <img class="hero-logo" id="heroLogo" src="resource://icons/48x48/app-browser.png" alt="DeckyBird" />
+                <div class="hero-text">
+                    <div class="hero-title" id="heroTitle">TorrentWolf</div>
+                    <div class="hero-desc" id="heroDesc">Встроенный торрент-клиент и фоновые загрузки</div>
                 </div>
             </div>
-            <div class="badges">
-                <a class="pill" href="http://127.0.0.1:8406/webapps" style="text-decoration:none;">Веб-приложения</a>
-                <a class="pill" href="http://127.0.0.1:8406/extensions" style="text-decoration:none;">Расширения</a>
-                <button type="button" class="pill" id="mincifryToggle" title="Нажмите для включения/отключения сертификатов Минцифры">
-                    <span class="dot" id="mincifryDot"></span>
+
+            <div class="carousel-viewport" id="carouselViewport">
+                <div class="carousel-track" id="carouselTrack"></div>
+            </div>
+
+            <!-- Action buttons above hints -->
+            <nav class="bottom-nav" id="bottomNav">
+                <a class="nav-pill" href="http://127.0.0.1:8406/webapps" data-kicker="DECKYBIRD" data-desc="Установка и запуск сайтов как отдельных приложений в Steam и KDE">Веб-приложения</a>
+                <a class="nav-pill" href="http://127.0.0.1:8406/extensions" data-kicker="DECKYBIRD" data-desc="Блокировщики рекламы, переводчик видео VOT и пользовательские скрипты">Расширения</a>
+                <button type="button" class="nav-pill" id="mincifryToggle" data-kicker="БЕЗОПАСНОСТЬ" data-desc="Корневые сертификаты Минцифры для российских сайтов">
+                    <span class="status-dot" id="mincifryDot"></span>
                     <span id="mincifryLabel">Минцифры: ВКЛ</span>
                 </button>
+            </nav>
+        </main>
+
+        <!-- Bottom Controller Hints -->
+        <footer class="footer-hints">
+            <div class="hint-group">
+                <span class="hint">
+                    <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_dpad_md.png" alt="D-Pad" />
+                    <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_lstick_md.png" alt="L-Stick" />
+                    <span>Навигация</span>
+                </span>
+                <span class="hint">
+                    <img class="glyph-img wide" src="resource://ladybird/about-pages/icons/glyphs/sd_l1_md.png" alt="L1" />
+                    <img class="glyph-img wide" src="resource://ladybird/about-pages/icons/glyphs/sd_r1_md.png" alt="R1" />
+                    <span>Вкладки</span>
+                </span>
+                <span class="hint hidden" id="hintDelete">
+                    <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_button_y_md.png" alt="Y" />
+                    <span>Удалить ярлык</span>
+                </span>
             </div>
-        </div>
+            <div class="hint-group">
+                <span class="hint">
+                    <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_button_x_md.png" alt="X" />
+                    <span>Поиск</span>
+                </span>
+                <span class="hint">
+                    <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_button_a_md.png" alt="A" />
+                    <span>Выбрать</span>
+                </span>
+                <span class="hint">
+                    <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_button_b_md.png" alt="B" />
+                    <span>Назад</span>
+                </span>
+            </div>
+        </footer>
+    </div>
 
-        <form class="search-box" id="searchForm">
-            <a class="engine-badge" id="engineBadge" href="about:settings#search" title="Настроить поисковую систему">Yandex</a>
-            <input type="text" id="searchInput" placeholder="Поиск в Yandex или введите адрес..." autofocus />
-            <button type="submit">Найти</button>
+    <!-- Add Shortcut Modal -->
+    <div class="modal-backdrop" id="addModal">
+        <form class="modal" id="addForm">
+            <h2>Добавить ярлык</h2>
+            <div class="field">
+                <label for="scName">Название</label>
+                <input type="text" id="scName" placeholder="Например: YouTube" required />
+            </div>
+            <div class="field">
+                <label for="scUrl">Адрес сайта (URL)</label>
+                <input type="text" id="scUrl" placeholder="https://youtube.com" required />
+            </div>
+            <p class="modal-note">Иконка сайта загрузится автоматически. Если сайт требует авторизации или защиты, иконка подтянется сразу после первого его открытия в браузере.</p>
+            <div class="modal-actions">
+                <button type="button" class="m-btn secondary" id="addCancel">Отмена</button>
+                <button type="submit" class="m-btn primary" id="addSubmit">Добавить</button>
+            </div>
         </form>
+    </div>
 
-        <section class="grid">
-            <a class="card" href="http://127.0.0.1:8404/">
-                <img class="card-logo" src="resource://ladybird/about-pages/icons/torrentwolf.png" alt="TorrentWolf" />
-                <div class="card-title">TorrentWolf</div>
-                <div class="card-desc">Встроенный торрент-клиент и фоновые загрузки</div>
-            </a>
-            <a class="card" href="https://deckyloader.ru/">
-                <img class="card-logo" src="resource://ladybird/about-pages/icons/deckyloader.png" alt="DeckyLoader.ru" />
-                <div class="card-title">DeckyLoader.ru</div>
-                <div class="card-desc">Каталог плагинов для Steam Deck</div>
-            </a>
-            <a class="card" href="https://store.steampowered.com/">
-                <img class="card-logo" src="resource://ladybird/about-pages/icons/steam.png" alt="Steam Store" />
-                <div class="card-title">Steam Store</div>
-                <div class="card-desc">Магазин игр и скидок Steam</div>
-            </a>
-            <a class="card" href="https://www.protondb.com/">
-                <img class="card-logo" src="resource://ladybird/about-pages/icons/protondb.png" alt="ProtonDB" />
-                <div class="card-title">ProtonDB</div>
-                <div class="card-desc">Совместимость игр со Steam Deck</div>
-            </a>
-        </section>
-
-        <div class="hints">
-            <span><strong>Правый стик:</strong> курсор</span>
-            <span><strong>Левый стик / трекпад:</strong> прокрутка</span>
-            <span><strong>R2 / R3:</strong> ЛКМ</span>
-            <span><strong>L2:</strong> ПКМ</span>
-            <span><strong>L1 / R1:</strong> вкладки</span>
-            <span><strong>B / X:</strong> назад / вперёд</span>
-            <span><strong>Y:</strong> обновить</span>
-        </div>
-    </main>
-
+    <script src="resource://ladybird/about-pages/sounds/sounds.js"></script>
     <script>
-        const ACCENTS = {
-            neutral:  { darkTop: "#1f242d", lightTop: "#e2e8f0", a1: "#64748b", a2: "#475569", border: "rgba(148,163,184,0.45)" },
-            harbor:   { darkTop: "#1b2838", lightTop: "#dbeafe", a1: "#2f6fd6", a2: "#4f46e5", border: "rgba(47,111,214,0.5)" },
-            glacier:  { darkTop: "#122b36", lightTop: "#cffafe", a1: "#1798b8", a2: "#0284c7", border: "rgba(23,152,184,0.5)" },
-            lagoon:   { darkTop: "#112b28", lightTop: "#ccfbf1", a1: "#12957f", a2: "#0d9488", border: "rgba(18,149,127,0.5)" },
-            moss:     { darkTop: "#162b1c", lightTop: "#dcfce7", a1: "#3b8f3e", a2: "#16a34a", border: "rgba(59,143,62,0.5)" },
-            saffron:  { darkTop: "#2e240e", lightTop: "#fef3c7", a1: "#c99500", a2: "#d97706", border: "rgba(201,149,0,0.5)" },
-            copper:   { darkTop: "#311d12", lightTop: "#ffedd5", a1: "#d0631c", a2: "#ea580c", border: "rgba(208,99,28,0.5)" },
-            cherry:   { darkTop: "#33161e", lightTop: "#ffe4e6", a1: "#d1344b", a2: "#e11d48", border: "rgba(209,52,75,0.5)" },
-            blossom:  { darkTop: "#33172b", lightTop: "#fce7f3", a1: "#d2459a", a2: "#db2777", border: "rgba(210,69,154,0.5)" },
-            lavender: { darkTop: "#221b38", lightTop: "#ede9fe", a1: "#7563d4", a2: "#6d28d9", border: "rgba(117,99,212,0.5)" }
-        };
+        const BRIDGE = "http://127.0.0.1:8406";
 
-        function applyAppearance(interfaceTheme, colorTheme) {
-            const root = document.documentElement;
-            let mode = interfaceTheme || "dark";
-            if (mode === "system") {
-                mode = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        const BUILTIN_SHORTCUTS = [
+            {
+                id: "builtin_torrentwolf",
+                name: "TorrentWolf",
+                url: "http://127.0.0.1:8404/",
+                desc: "Встроенный торрент-клиент и фоновые загрузки",
+                icon: "resource://ladybird/about-pages/icons/torrentwolf.png",
+                heroA: "#16334a",
+                heroB: "#0f1e2e",
+                glow: "linear-gradient(135deg, rgba(26,159,255,0.45), rgba(14,165,233,0.08))",
+                builtin: true
+            },
+            {
+                id: "builtin_deckyloader",
+                name: "DeckyLoader.ru",
+                url: "https://deckyloader.ru/",
+                desc: "Каталог плагинов для Steam Deck",
+                icon: "resource://ladybird/about-pages/icons/deckyloader.png",
+                heroA: "#1f2a52",
+                heroB: "#111829",
+                glow: "linear-gradient(135deg, rgba(99,102,241,0.48), rgba(59,130,246,0.08))",
+                builtin: true
+            },
+            {
+                id: "builtin_protondb",
+                name: "ProtonDB",
+                url: "https://www.protondb.com/",
+                desc: "Совместимость игр со Steam Deck",
+                icon: "resource://ladybird/about-pages/icons/protondb.png",
+                heroA: "#3d2218",
+                heroB: "#1a1314",
+                glow: "linear-gradient(135deg, rgba(234,88,12,0.45), rgba(245,158,11,0.08))",
+                builtin: true
             }
-            root.setAttribute("data-theme", mode === "light" ? "light" : "dark");
+        ];
 
-            const pal = ACCENTS[colorTheme] || ACCENTS.harbor;
-            root.style.setProperty("--bg-top", mode === "light" ? pal.lightTop : pal.darkTop);
-            root.style.setProperty("--accent", pal.a1);
-            root.style.setProperty("--accent-2", pal.a2);
-            root.style.setProperty("--accent-border", pal.border);
+        const CUSTOM_PALETTES = [
+            { heroA: "#1b3b36", heroB: "#0f1c1b", glow: "linear-gradient(135deg, rgba(20,184,166,0.45), rgba(16,185,129,0.08))" },
+            { heroA: "#2c2246", heroB: "#141224", glow: "linear-gradient(135deg, rgba(139,92,246,0.45), rgba(99,102,241,0.08))" },
+            { heroA: "#3b1c2d", heroB: "#1b1019", glow: "linear-gradient(135deg, rgba(236,72,153,0.45), rgba(244,63,94,0.08))" },
+            { heroA: "#1d324d", heroB: "#101a28", glow: "linear-gradient(135deg, rgba(59,130,246,0.45), rgba(26,159,255,0.08))" }
+        ];
+
+        // --- Authentic Steam Deck / Big Picture Sounds (embedded inside browser) ---
+        let audioCtx = null;
+        const decodedBuffers = {};
+        const rawAudioData = {};
+        let soundsDecoded = false;
+
+        function b64ToArrayBuffer(b64) {
+            const bin = atob(b64);
+            const len = bin.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+            return bytes.buffer;
         }
 
-        try {
-            const cached = JSON.parse(localStorage.getItem("deckybird_appearance") || "null");
-            if (cached) applyAppearance(cached.interfaceTheme, cached.colorTheme);
-        } catch (_) {}
+        function ensureAudio() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === "suspended") {
+                audioCtx.resume().catch(() => {});
+            }
+            if (!soundsDecoded && window.DECKYBIRD_SOUNDS) {
+                soundsDecoded = true;
+                for (const [k, b64] of Object.entries(window.DECKYBIRD_SOUNDS)) {
+                    try {
+                        const buf = b64ToArrayBuffer(b64);
+                        rawAudioData[k] = buf;
+                        if (audioCtx && audioCtx.decodeAudioData) {
+                            audioCtx.decodeAudioData(buf.slice(0))
+                                .then(decoded => { decodedBuffers[k] = decoded; })
+                                .catch(() => {});
+                        }
+                    } catch (_) {}
+                }
+            }
+        }
 
-        function syncAppearance() {
-            fetch("http://127.0.0.1:8406/api/appearance")
+        const lastSoundAt = {};
+        function playSteamSound(key) {
+            try {
+                const now = performance.now();
+                if (lastSoundAt[key] && (now - lastSoundAt[key]) < 80) return;
+                lastSoundAt[key] = now;
+                ensureAudio();
+                if (audioCtx && decodedBuffers[key]) {
+                    const src = audioCtx.createBufferSource();
+                    src.buffer = decodedBuffers[key];
+                    src.connect(audioCtx.destination);
+                    src.start(0);
+                    return;
+                }
+                if (audioCtx && rawAudioData[key] && audioCtx.decodeAudioData) {
+                    audioCtx.decodeAudioData(rawAudioData[key].slice(0)).then(decoded => {
+                        decodedBuffers[key] = decoded;
+                        const src = audioCtx.createBufferSource();
+                        src.buffer = decoded;
+                        src.connect(audioCtx.destination);
+                        src.start(0);
+                    }).catch(() => {});
+                    return;
+                }
+                if (window.DECKYBIRD_SOUNDS && window.DECKYBIRD_SOUNDS[key]) {
+                    const a = new Audio("data:audio/wav;base64," + window.DECKYBIRD_SOUNDS[key]);
+                    a.volume = 0.7;
+                    a.play().catch(() => {});
+                }
+            } catch (_) {}
+        }
+        function playNavSound() { playSteamSound("nav"); }
+        function playSelectSound() { playSteamSound("select"); }
+        function playBackSound() { playSteamSound("back"); }
+        function playModalSound() { playSteamSound("modal"); }
+        ensureAudio();
+
+        // --- Search Engine ---
+        let activeEngine = { name: "Yandex", url: "https://yandex.com/search/?text=%s" };
+        let allEngines = [
+            { name: "Yandex", url: "https://yandex.com/search/?text=%s" },
+            { name: "Google", url: "https://www.google.com/search?q=%s" },
+            { name: "DuckDuckGo", url: "https://duckduckgo.com/?q=%s" },
+            { name: "Bing", url: "https://www.bing.com/search?q=%s" }
+        ];
+
+        const searchForm = document.getElementById("searchForm");
+        const searchInput = document.getElementById("searchInput");
+        const engineBtn = document.getElementById("engineBtn");
+        const engineLabel = document.getElementById("engineLabel");
+        const engineMenu = document.getElementById("engineMenu");
+
+        function renderEngineMenu() {
+            engineMenu.innerHTML = "";
+            for (const eng of allEngines) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "engine-opt" + (eng.name === activeEngine.name ? " active" : "");
+                b.textContent = eng.name;
+                b.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    playSelectSound();
+                    selectSearchEngine(eng);
+                    engineMenu.classList.remove("open");
+                });
+                engineMenu.appendChild(b);
+            }
+        }
+
+        function selectSearchEngine(eng) {
+            activeEngine = eng;
+            engineLabel.textContent = eng.name;
+            searchInput.placeholder = "Поиск в " + eng.name + " или введите адрес...";
+            renderEngineMenu();
+            fetch(BRIDGE + "/api/search-engine", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ engine: eng.name })
+            }).catch(() => {});
+        }
+
+        function syncSearchEngine() {
+            fetch(BRIDGE + "/api/search-engine")
                 .then(r => r.json())
                 .then(d => {
                     if (d && d.ok) {
-                        applyAppearance(d.interfaceTheme, d.colorTheme);
-                        try { localStorage.setItem("deckybird_appearance", JSON.stringify(d)); } catch (_) {}
+                        if (Array.isArray(d.engines) && d.engines.length) allEngines = d.engines;
+                        if (d.name && d.url) {
+                            activeEngine = { name: d.name, url: d.url };
+                            engineLabel.textContent = d.name;
+                            searchInput.placeholder = "Поиск в " + d.name + " или введите адрес...";
+                        }
+                        renderEngineMenu();
                     }
                 })
-                .catch(() => {});
+                .catch(() => renderEngineMenu());
         }
 
-        let activeEngine = {
-            name: "Yandex",
-            url: "https://yandex.com/search/?text=%s"
-        };
-
-        const engineBadge = document.getElementById("engineBadge");
-        const searchInput = document.getElementById("searchInput");
-
-        function syncSearchEngine() {
-            fetch("http://127.0.0.1:8406/api/search-engine")
-                .then(r => r.json())
-                .then(d => {
-                    if (d && d.ok && d.name && d.url) {
-                        activeEngine = { name: d.name, url: d.url };
-                        engineBadge.textContent = d.name;
-                        searchInput.placeholder = "Поиск в " + d.name + " или введите адрес...";
-                    }
-                })
-                .catch(() => {});
-        }
-
-        function syncAll() {
-            syncAppearance();
-            syncSearchEngine();
-        }
-
-        syncAll();
-        window.addEventListener("focus", syncAll);
-        document.addEventListener("visibilitychange", function () {
-            if (document.visibilityState === "visible") syncAll();
+        engineBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            playNavSound();
+            engineMenu.classList.toggle("open");
         });
+        document.addEventListener("click", () => engineMenu.classList.remove("open"));
 
-        document.getElementById("searchForm").addEventListener("submit", function (e) {
+        searchForm.addEventListener("submit", (e) => {
             e.preventDefault();
             const q = searchInput.value.trim();
             if (!q) return;
+            playSelectSound();
             if (/^https?:\/\//i.test(q) || /^about:/i.test(q)) {
                 window.location.href = q;
             } else if (/^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(q) && !q.includes(" ")) {
@@ -389,30 +913,682 @@
             }
         });
 
-        const btn = document.getElementById("mincifryToggle");
-        const dot = document.getElementById("mincifryDot");
-        const label = document.getElementById("mincifryLabel");
+        // --- System Tray (Network, Battery, Clock, Steam Avatar) ---
+        const netIcon = document.getElementById("netIcon");
+        const batItem = document.getElementById("batItem");
+        const batIcon = document.getElementById("batIcon");
+        const batText = document.getElementById("batText");
+        const clockText = document.getElementById("clockText");
+        const steamAvatarImg = document.getElementById("steamAvatarImg");
+        const steamFallbackIcon = document.getElementById("steamFallbackIcon");
+
+        function renderNetSvg(type) {
+            if (type === "ethernet") {
+                return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
+            }
+            if (type === "offline") {
+                return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.1"><path d="M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+            }
+            return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1.2" fill="currentColor"/></svg>';
+        }
+
+        function renderBatSvg(cap, charging) {
+            const fillW = Math.max(1, Math.round((cap / 100) * 14));
+            const color = cap <= 20 && !charging ? "#ef4444" : "#59bf40";
+            return `<svg width="24" height="15" viewBox="0 0 26 15" fill="none"><rect x="1" y="1.5" width="20" height="12" rx="2" stroke="#e2e8f0" stroke-width="1.6"/><rect x="3.5" y="4" width="${fillW}" height="7" rx="1" fill="${color}"/><path d="M22.5 5v5" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>${charging ? '<path d="M12 3.5l-3 4h3l-1 4 3-4h-3l1-4z" fill="#ffffff"/>' : ''}</svg>`;
+        }
+
+        function syncSystemStatus() {
+            const now = new Date();
+            clockText.textContent = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+            fetch(BRIDGE + "/api/system/status")
+                .then(r => r.json())
+                .then(d => {
+                    if (!d || !d.ok) return;
+                    if (d.time) clockText.textContent = d.time;
+                    netIcon.innerHTML = renderNetSvg(d.network && d.network.type ? d.network.type : "wifi");
+                    if (d.battery && typeof d.battery.capacity === "number") {
+                        batItem.classList.remove("hidden");
+                        batIcon.innerHTML = renderBatSvg(d.battery.capacity, !!d.battery.charging);
+                        batText.textContent = d.battery.capacity + "%";
+                    } else {
+                        batItem.classList.add("hidden");
+                    }
+                })
+                .catch(() => {
+                    netIcon.innerHTML = renderNetSvg(navigator.onLine ? "wifi" : "offline");
+                });
+        }
+
+        function syncSteamAvatar() {
+            fetch(BRIDGE + "/api/steam/status")
+                .then(r => r.json())
+                .then(d => {
+                    if (d && d.has_avatar) {
+                        steamAvatarImg.src = BRIDGE + "/api/steam/avatar?t=" + Date.now();
+                        steamAvatarImg.style.display = "block";
+                        steamFallbackIcon.style.display = "none";
+                    } else {
+                        steamAvatarImg.style.display = "none";
+                        steamFallbackIcon.style.display = "block";
+                    }
+                })
+                .catch(() => {});
+        }
+
+        // --- Mincifry Toggle ---
+        const mincifryBtn = document.getElementById("mincifryToggle");
+        const mincifryDot = document.getElementById("mincifryDot");
+        const mincifryLabel = document.getElementById("mincifryLabel");
 
         function renderMincifry(enabled, justChanged) {
             if (enabled) {
-                dot.classList.remove("off");
-                label.textContent = justChanged ? "Минцифры: ВКЛ (перезапустите)" : "Минцифры: ВКЛ";
+                mincifryDot.classList.remove("off");
+                mincifryLabel.textContent = justChanged ? "Минцифры: ВКЛ (перезапуск)" : "Минцифры: ВКЛ";
             } else {
-                dot.classList.add("off");
-                label.textContent = justChanged ? "Минцифры: ВЫКЛ (перезапустите)" : "Минцифры: ВЫКЛ";
+                mincifryDot.classList.add("off");
+                mincifryLabel.textContent = justChanged ? "Минцифры: ВЫКЛ (перезапуск)" : "Минцифры: ВЫКЛ";
             }
         }
 
-        fetch("http://127.0.0.1:8406/api/mincifry/status")
-            .then(r => r.json())
-            .then(d => { if (d && typeof d.enabled === "boolean") renderMincifry(d.enabled, false); })
-            .catch(() => {});
+        function syncMincifry() {
+            fetch(BRIDGE + "/api/mincifry/status")
+                .then(r => r.json())
+                .then(d => { if (d && typeof d.enabled === "boolean") renderMincifry(d.enabled, false); })
+                .catch(() => {});
+        }
 
-        btn.addEventListener("click", function () {
-            fetch("http://127.0.0.1:8406/api/mincifry/toggle", { method: "POST" })
+        mincifryBtn.addEventListener("click", () => {
+            playSelectSound();
+            fetch(BRIDGE + "/api/mincifry/toggle", { method: "POST" })
                 .then(r => r.json())
                 .then(d => { if (d && typeof d.enabled === "boolean") renderMincifry(d.enabled, true); })
                 .catch(() => {});
+        });
+
+        // --- Shortcuts Carousel + Add Shortcut ---
+        const carouselTrack = document.getElementById("carouselTrack");
+        const carouselViewport = document.getElementById("carouselViewport");
+        const heroLogo = document.getElementById("heroLogo");
+        const heroTitle = document.getElementById("heroTitle");
+        const heroDesc = document.getElementById("heroDesc");
+        const hintDelete = document.getElementById("hintDelete");
+
+        let customShortcuts = [];
+        let tileElements = [];
+
+        // Focus Grid: row 0 = topbar [searchForm, engineBtn, steamBtn], row 1 = tileElements, row 2 = bottomNav pills
+        let focusRow = 1;
+        let focusCol = 0;
+
+        function getRowItems(row) {
+            if (row === 0) return [searchForm, engineBtn, document.getElementById("steamBtn")];
+            if (row === 1) return tileElements;
+            return Array.from(document.querySelectorAll("#bottomNav .nav-pill"));
+        }
+
+        function updateHeroForElement(el) {
+            if (!el) return;
+            const root = document.documentElement;
+            if (focusRow === 0) {
+                heroLogo.classList.add("visible");
+                heroTitle.textContent = "DeckyBird";
+                if (el === document.getElementById("steamBtn")) {
+                    heroDesc.textContent = "Открыть магазин и профиль Steam";
+                } else if (el === engineBtn) {
+                    heroDesc.textContent = "Переключение поисковой системы (" + activeEngine.name + ")";
+                } else {
+                    heroDesc.textContent = "Браузер для SteamOS и Steam Deck";
+                }
+                root.style.setProperty("--hero-a", "#1b2838");
+                root.style.setProperty("--hero-b", "#101926");
+                hintDelete.classList.add("hidden");
+            } else if (focusRow === 1) {
+                heroLogo.classList.remove("visible");
+                const title = el.dataset.title || "Ярлык";
+                const desc = el.dataset.desc || "";
+                heroTitle.textContent = title;
+                heroDesc.textContent = desc;
+                root.style.setProperty("--hero-a", el.dataset.heroA || "#1b2838");
+                root.style.setProperty("--hero-b", el.dataset.heroB || "#101926");
+                if (el.dataset.customId) hintDelete.classList.remove("hidden");
+                else hintDelete.classList.add("hidden");
+            } else if (focusRow === 2) {
+                heroLogo.classList.remove("visible");
+                heroTitle.textContent = el.textContent.trim();
+                heroDesc.textContent = el.dataset.desc || "";
+                hintDelete.classList.add("hidden");
+            }
+        }
+
+        // Track real mouse movement so carousel scrolling under a stationary cursor never steals focus
+        let lastMouseMoveAt = 0;
+        let lastMouseX = -1;
+        let lastMouseY = -1;
+        document.addEventListener("mousemove", (e) => {
+            if (Math.abs(e.clientX - lastMouseX) > 2 || Math.abs(e.clientY - lastMouseY) > 2) {
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+                lastMouseMoveAt = performance.now();
+            }
+        }, { passive: true });
+        function isMouseActive() {
+            return (performance.now() - lastMouseMoveAt) < 160;
+        }
+
+        function applyFocus(silent = false) {
+            document.querySelectorAll(".focused, .is-focused").forEach(n => {
+                n.classList.remove("focused", "is-focused");
+            });
+            const items = getRowItems(focusRow);
+            if (!items.length) return;
+            focusCol = Math.max(0, Math.min(focusCol, items.length - 1));
+            const el = items[focusCol];
+
+            if (el === searchForm) {
+                searchForm.classList.add("is-focused");
+                searchInput.focus();
+            } else {
+                if (document.activeElement === searchInput) searchInput.blur();
+                el.classList.add("focused");
+            }
+
+            if (focusRow === 1) {
+                const targetLeft = el.offsetLeft - (carouselViewport.clientWidth - el.offsetWidth) / 2;
+                carouselViewport.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+            }
+            updateHeroForElement(el);
+            if (!silent) playNavSound();
+        }
+
+        function deleteShortcutById(id) {
+            if (!id) return;
+            playBackSound();
+            fetch(BRIDGE + "/api/shortcuts/delete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id })
+            })
+                .then(r => r.json())
+                .then(() => loadShortcuts(true))
+                .catch(() => {});
+        }
+
+        function renderCarousel(keepFocus = true) {
+            carouselTrack.innerHTML = "";
+            tileElements = [];
+
+            const allItems = [...BUILTIN_SHORTCUTS];
+            customShortcuts.forEach((sc, idx) => {
+                const pal = CUSTOM_PALETTES[idx % CUSTOM_PALETTES.length];
+                allItems.push({
+                    id: sc.id,
+                    name: sc.name,
+                    url: sc.url,
+                    desc: sc.has_icon ? sc.url : (sc.url + " · иконка подтянется после открытия"),
+                    icon: sc.has_icon ? (BRIDGE + "/api/shortcuts/icon?id=" + encodeURIComponent(sc.id)) : "",
+                    heroA: pal.heroA,
+                    heroB: pal.heroB,
+                    glow: pal.glow,
+                    builtin: false,
+                    customId: sc.id
+                });
+            });
+
+            allItems.forEach((item, idx) => {
+                const a = document.createElement("a");
+                a.className = "tile";
+                a.href = item.url;
+                a.dataset.title = item.name;
+                a.dataset.desc = item.desc;
+                a.dataset.kicker = item.builtin ? "ИЗБРАННОЕ" : "МОЙ ЯРЛЫК";
+                a.dataset.heroA = item.heroA;
+                a.dataset.heroB = item.heroB;
+                if (item.customId) a.dataset.customId = item.customId;
+
+                const glow = document.createElement("div");
+                glow.className = "tile-glow";
+                glow.style.background = item.glow;
+                a.appendChild(glow);
+
+                const iconBox = document.createElement("div");
+                iconBox.className = "tile-icon-box";
+                if (item.icon) {
+                    const img = document.createElement("img");
+                    img.src = item.icon;
+                    img.alt = item.name;
+                    img.onerror = () => {
+                        img.remove();
+                        const mono = document.createElement("span");
+                        mono.className = "tile-monogram";
+                        mono.textContent = (item.name || "?").slice(0, 2);
+                        iconBox.appendChild(mono);
+                    };
+                    iconBox.appendChild(img);
+                } else {
+                    const mono = document.createElement("span");
+                    mono.className = "tile-monogram";
+                    mono.textContent = (item.name || "?").slice(0, 2);
+                    iconBox.appendChild(mono);
+                }
+                a.appendChild(iconBox);
+
+                const title = document.createElement("div");
+                title.className = "tile-title";
+                title.textContent = item.name;
+                a.appendChild(title);
+
+                const sub = document.createElement("div");
+                sub.className = "tile-sub";
+                sub.textContent = item.builtin ? item.desc : item.url.replace(/^https?:\/\//i, "");
+                a.appendChild(sub);
+
+                if (item.customId) {
+                    const del = document.createElement("button");
+                    del.type = "button";
+                    del.className = "tile-del";
+                    del.title = "Удалить ярлык";
+                    del.textContent = "×";
+                    del.addEventListener("click", (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        deleteShortcutById(item.customId);
+                    });
+                    a.appendChild(del);
+                }
+
+                a.addEventListener("mouseenter", () => {
+                    if (!isMouseActive()) return;
+                    if (focusRow !== 1 || focusCol !== idx) {
+                        focusRow = 1;
+                        focusCol = idx;
+                        applyFocus(false);
+                    }
+                });
+                a.addEventListener("click", () => playSelectSound());
+
+                carouselTrack.appendChild(a);
+                tileElements.push(a);
+            });
+
+            // "Add Shortcut" button always stays at the right end of the carousel
+            const addIdx = tileElements.length;
+            const addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "tile tile-add";
+            addBtn.dataset.title = "Добавить ярлык";
+            addBtn.dataset.desc = "Закрепить собственный сайт на главном экране";
+            addBtn.dataset.kicker = "НАСТРОЙКА";
+            addBtn.dataset.heroA = "#1b2838";
+            addBtn.dataset.heroB = "#0e141b";
+            addBtn.innerHTML = `
+                <div class="tile-icon-box">+</div>
+                <div class="tile-title">Добавить ярлык</div>
+                <div class="tile-sub">Свой сайт</div>
+            `;
+            addBtn.addEventListener("mouseenter", () => {
+                if (!isMouseActive()) return;
+                if (focusRow !== 1 || focusCol !== addIdx) {
+                    focusRow = 1;
+                    focusCol = addIdx;
+                    applyFocus(false);
+                }
+            });
+            addBtn.addEventListener("click", openAddModal);
+
+            carouselTrack.appendChild(addBtn);
+            tileElements.push(addBtn);
+
+            if (keepFocus) applyFocus(true);
+        }
+
+        function loadShortcuts(keepFocus = true) {
+            fetch(BRIDGE + "/api/shortcuts?t=" + Date.now(), { cache: "no-store" })
+                .then(r => r.json())
+                .then(d => {
+                    if (d && d.ok && Array.isArray(d.items)) {
+                        customShortcuts = d.items;
+                    }
+                    renderCarousel(keepFocus);
+                })
+                .catch(() => renderCarousel(keepFocus));
+        }
+
+        // --- Add Shortcut Modal ---
+        const addModal = document.getElementById("addModal");
+        const addForm = document.getElementById("addForm");
+        const scName = document.getElementById("scName");
+        const scUrl = document.getElementById("scUrl");
+        const addCancel = document.getElementById("addCancel");
+
+        function openAddModal() {
+            playModalSound();
+            scName.value = "";
+            scUrl.value = "";
+            addModal.classList.add("open");
+            setTimeout(() => scName.focus(), 30);
+        }
+
+        function closeAddModal() {
+            playBackSound();
+            addModal.classList.remove("open");
+            applyFocus(true);
+        }
+
+        addCancel.addEventListener("click", closeAddModal);
+        addModal.addEventListener("click", (e) => {
+            if (e.target === addModal) closeAddModal();
+        });
+
+        addForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const name = scName.value.trim();
+            const url = scUrl.value.trim();
+            if (!name || !url) return;
+            playSelectSound();
+            fetch(BRIDGE + "/api/shortcuts/add", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, url })
+            })
+                .then(r => r.json())
+                .then(d => {
+                    addModal.classList.remove("open");
+                    if (d && d.ok && d.item) {
+                        customShortcuts.push(d.item);
+                        focusRow = 1;
+                        focusCol = BUILTIN_SHORTCUTS.length + customShortcuts.length - 1;
+                        renderCarousel(true);
+                        setTimeout(() => loadShortcuts(true), 2000);
+                    }
+                })
+                .catch(() => { addModal.classList.remove("open"); });
+        });
+
+        // Mouse wheel horizontal scroll on carousel
+        carouselViewport.addEventListener("wheel", (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                carouselViewport.scrollLeft += e.deltaY;
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // Bottom nav hover sync
+        document.querySelectorAll("#bottomNav .nav-pill").forEach((pill, idx) => {
+            pill.addEventListener("mouseenter", () => {
+                if (!isMouseActive()) return;
+                if (focusRow !== 2 || focusCol !== idx) {
+                    focusRow = 2;
+                    focusCol = idx;
+                    applyFocus(false);
+                }
+            });
+        });
+
+        // --- Navigation Actions (Keyboard + D-Pad + Left Stick) ---
+        let lastMoveTime = 0;
+        function moveFocus(dx, dy) {
+            const now = performance.now();
+            if (now - lastMoveTime < 55) return;
+            lastMoveTime = now;
+
+            if (dx !== 0) {
+                const items = getRowItems(focusRow);
+                if (!items.length) return;
+                focusCol = (focusCol + dx + items.length) % items.length;
+                applyFocus(false);
+            } else if (dy !== 0) {
+                const nextRow = Math.max(0, Math.min(2, focusRow + dy));
+                if (nextRow !== focusRow) {
+                    focusRow = nextRow;
+                    const nextItems = getRowItems(focusRow);
+                    focusCol = Math.min(focusCol, Math.max(0, nextItems.length - 1));
+                    applyFocus(false);
+                }
+            }
+        }
+
+        let lastActivateAt = 0;
+        function activateFocused() {
+            const now = performance.now();
+            if (now - lastActivateAt < 220) return;
+            lastActivateAt = now;
+            const items = getRowItems(focusRow);
+            const el = items[focusCol];
+            if (!el) return;
+            if (el === searchForm) {
+                searchInput.focus();
+                playSelectSound();
+                fetch(BRIDGE + "/api/system/keyboard", { method: "POST" }).catch(() => {});
+            } else {
+                playSelectSound();
+                el.click();
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            ensureAudio();
+            if (e.altKey || e.ctrlKey || e.metaKey) return;
+            if (addModal.classList.contains("open")) {
+                if (e.key === "Escape") {
+                    e.preventDefault();
+                    closeAddModal();
+                }
+                return;
+            }
+            if (engineMenu.classList.contains("open")) {
+                if (e.key === "Escape") {
+                    e.preventDefault();
+                    engineMenu.classList.remove("open");
+                    playBackSound();
+                }
+                return;
+            }
+
+            const inSearch = (document.activeElement === searchInput);
+            if (inSearch) {
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    focusRow = 1;
+                    focusCol = 0;
+                    applyFocus(false);
+                } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    focusRow = 1;
+                    applyFocus(false);
+                }
+                return;
+            }
+
+            if (e.key === "ArrowLeft") { e.preventDefault(); moveFocus(-1, 0); }
+            else if (e.key === "ArrowRight") { e.preventDefault(); moveFocus(1, 0); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); moveFocus(0, -1); }
+            else if (e.key === "ArrowDown") { e.preventDefault(); moveFocus(0, 1); }
+            else if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                activateFocused();
+            } else if (e.key === "Delete" || e.key === "Backspace") {
+                const el = getRowItems(focusRow)[focusCol];
+                if (el && el.dataset && el.dataset.customId) {
+                    e.preventDefault();
+                    deleteShortcutById(el.dataset.customId);
+                }
+            }
+        });
+
+        // Gamepad API Polling (Left Stick + D-Pad + A/B/X/Y)
+        const gpState = {
+            lastDir: null,
+            nextRepeatAt: 0,
+            prevButtons: {}
+        };
+
+        function pollGamepad() {
+            try {
+                const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+                let pad = null;
+                for (let i = 0; i < pads.length; i++) {
+                    if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
+                }
+                if (pad && !addModal.classList.contains("open")) {
+                    const ax = pad.axes[0] || 0;
+                    const ay = pad.axes[1] || 0;
+                    const b = pad.buttons || [];
+                    const isPressed = (idx) => !!(b[idx] && b[idx].pressed);
+
+                    let dir = null;
+                    if (ax < -0.52 || isPressed(14)) dir = "L";
+                    else if (ax > 0.52 || isPressed(15)) dir = "R";
+                    else if (ay < -0.52 || isPressed(12)) dir = "U";
+                    else if (ay > 0.52 || isPressed(13)) dir = "D";
+
+                    const now = performance.now();
+                    if (dir) {
+                        ensureAudio();
+                        if (dir !== gpState.lastDir || now >= gpState.nextRepeatAt) {
+                            gpState.nextRepeatAt = now + (dir !== gpState.lastDir ? 320 : 140);
+                            gpState.lastDir = dir;
+                            if (dir === "L") moveFocus(-1, 0);
+                            else if (dir === "R") moveFocus(1, 0);
+                            else if (dir === "U") moveFocus(0, -1);
+                            else if (dir === "D") moveFocus(0, 1);
+                        }
+                    } else {
+                        gpState.lastDir = null;
+                    }
+
+                    const edge = (idx) => {
+                        const cur = isPressed(idx);
+                        const prev = !!gpState.prevButtons[idx];
+                        gpState.prevButtons[idx] = cur;
+                        return cur && !prev;
+                    };
+
+                    if (edge(0)) { ensureAudio(); activateFocused(); } // A
+                    if (edge(1)) { // B
+                        ensureAudio();
+                        if (engineMenu.classList.contains("open")) {
+                            engineMenu.classList.remove("open");
+                            playBackSound();
+                        } else if (document.activeElement === searchInput) {
+                            focusRow = 1;
+                            applyFocus(false);
+                        } else {
+                            playBackSound();
+                            history.back();
+                        }
+                    }
+                    if (edge(2)) { // X -> Search
+                        ensureAudio();
+                        focusRow = 0;
+                        focusCol = 0;
+                        applyFocus(false);
+                    }
+                    if (edge(3)) { // Y -> Delete custom shortcut
+                        const el = getRowItems(focusRow)[focusCol];
+                        if (el && el.dataset && el.dataset.customId) {
+                            ensureAudio();
+                            deleteShortcutById(el.dataset.customId);
+                        }
+                    }
+                }
+            } catch (_) {}
+            requestAnimationFrame(pollGamepad);
+
+        // --- Direct WebSocket link to deckybird-controller (Left Stick + A/B/X/Y) ---
+        function connectControllerWS() {
+            try {
+                const ws = new WebSocket("ws://127.0.0.1:28282");
+                ws.onmessage = (ev) => {
+                    try {
+                        const msg = JSON.parse(ev.data);
+                        if (!msg || !msg.action) return;
+                        ensureAudio();
+                        if (msg.action === "stick_nav" && !addModal.classList.contains("open")) {
+                            if (msg.dir === "left") moveFocus(-1, 0);
+                            else if (msg.dir === "right") moveFocus(1, 0);
+                            else if (msg.dir === "up") moveFocus(0, -1);
+                            else if (msg.dir === "down") moveFocus(0, 1);
+                        } else if (msg.action === "btn_a") {
+                            if (addModal.classList.contains("open")) {
+                                const ae = document.activeElement;
+                                if (ae === addCancel) closeAddModal();
+                                else document.getElementById("addSubmit").click();
+                            } else {
+                                activateFocused();
+                            }
+                        } else if (msg.action === "forward") {
+                            if (!addModal.classList.contains("open")) {
+                                focusRow = 0;
+                                focusCol = 0;
+                                applyFocus(false);
+                            }
+                        }
+                    } catch (_) {}
+                };
+                ws.onclose = () => setTimeout(connectControllerWS, 2500);
+                ws.onerror = () => { try { ws.close(); } catch (_) {} };
+            } catch (_) {
+                setTimeout(connectControllerWS, 3000);
+            }
+        }
+        connectControllerWS();
+        }
+        requestAnimationFrame(pollGamepad);
+
+        // --- Direct WebSocket link to deckybird-controller (Left Stick + A/B/X/Y) ---
+        function connectControllerWS() {
+            try {
+                const ws = new WebSocket("ws://127.0.0.1:28282");
+                ws.onmessage = (ev) => {
+                    try {
+                        const msg = JSON.parse(ev.data);
+                        if (!msg || !msg.action) return;
+                        ensureAudio();
+                        if (msg.action === "stick_nav" && !addModal.classList.contains("open")) {
+                            if (msg.dir === "left") moveFocus(-1, 0);
+                            else if (msg.dir === "right") moveFocus(1, 0);
+                            else if (msg.dir === "up") moveFocus(0, -1);
+                            else if (msg.dir === "down") moveFocus(0, 1);
+                        } else if (msg.action === "btn_a") {
+                            if (addModal.classList.contains("open")) {
+                                const ae = document.activeElement;
+                                if (ae === addCancel) closeAddModal();
+                                else document.getElementById("addSubmit").click();
+                            } else {
+                                activateFocused();
+                            }
+                        } else if (msg.action === "forward") {
+                            if (!addModal.classList.contains("open")) {
+                                focusRow = 0;
+                                focusCol = 0;
+                                applyFocus(false);
+                            }
+                        }
+                    } catch (_) {}
+                };
+                ws.onclose = () => setTimeout(connectControllerWS, 2500);
+                ws.onerror = () => { try { ws.close(); } catch (_) {} };
+            } catch (_) {
+                setTimeout(connectControllerWS, 3000);
+            }
+        }
+        connectControllerWS();
+
+        // --- Initial Sync ---
+        function syncAll() {
+            syncSearchEngine();
+            syncSystemStatus();
+            syncSteamAvatar();
+            syncMincifry();
+            loadShortcuts(true);
+        }
+
+        syncAll();
+        setInterval(syncSystemStatus, 15000);
+        window.addEventListener("focus", syncAll);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") syncAll();
         });
     </script>
 </body>
