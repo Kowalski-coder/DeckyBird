@@ -118,18 +118,50 @@ print(lang or "en")
     export DECKYBIRD_LANG
 fi
 
-# SteamOS Game Mode (Gamescope) compatibility & zero-blur 1:1 scaling
+# SteamOS Game Mode (Gamescope) compatibility & resolution-aware HiDPI scaling
 IS_GAMESCOPE=0
+RES_W=1280
+RES_H=800
 if [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ] || [ "${XDG_CURRENT_DESKTOP:-}" = "gamescope" ]; then
     IS_GAMESCOPE=1
     unset WAYLAND_DISPLAY
     export QT_QPA_PLATFORM=xcb
     export QT_IM_MODULE=simple
     export XMODIFIERS="@im=none"
-    export QT_ENABLE_HIGHDPI_SCALING=0
-    export QT_AUTO_SCREEN_SCALE_FACTOR=0
-    export QT_SCALE_FACTOR=1
-    export QT_FONT_DPI=96
+
+    DETECTED_RES=$(xdpyinfo 2>/dev/null | awk '/dimensions:/ {print $2}')
+    if [ -n "$DETECTED_RES" ]; then
+        RES_W="${DETECTED_RES%x*}"
+        RES_H="${DETECTED_RES#*x}"
+    else
+        RES_W="${GAMESCOPE_WIDTH:-${STEAM_GAME_WIDTH:-1280}}"
+        RES_H="${GAMESCOPE_HEIGHT:-${STEAM_GAME_HEIGHT:-800}}"
+    fi
+
+    if [ -z "${QT_SCALE_FACTOR:-}" ]; then
+        if [ "$RES_W" -ge 3200 ] 2>/dev/null; then
+            QT_SCALE_FACTOR="2"
+        elif [ "$RES_W" -ge 2400 ] 2>/dev/null; then
+            QT_SCALE_FACTOR="1.5"
+        elif [ "$RES_W" -ge 1800 ] 2>/dev/null; then
+            QT_SCALE_FACTOR="1.25"
+        else
+            QT_SCALE_FACTOR="1"
+        fi
+    fi
+    export QT_SCALE_FACTOR
+
+    if [ -z "${QT_ENABLE_HIGHDPI_SCALING:-}" ]; then
+        if [ "$QT_SCALE_FACTOR" = "1" ] || [ "$QT_SCALE_FACTOR" = "1.0" ]; then
+            export QT_ENABLE_HIGHDPI_SCALING=0
+        else
+            export QT_ENABLE_HIGHDPI_SCALING=1
+        fi
+    else
+        export QT_ENABLE_HIGHDPI_SCALING
+    fi
+    export QT_AUTO_SCREEN_SCALE_FACTOR="${QT_AUTO_SCREEN_SCALE_FACTOR:-0}"
+    export QT_FONT_DPI="${QT_FONT_DPI:-96}"
 fi
 
 # Register desktop entry & icon for SteamOS / KDE (including .torrent and magnet handlers)
@@ -212,16 +244,8 @@ except Exception:
 " 2>/dev/null || true
 fi
 
-# In Gamescope (Game Mode), force window size to exact native display resolution (1:1 pixel mapping, zero blur)
+# In Gamescope (Game Mode), size window to native display resolution divided by QT_SCALE_FACTOR
 if [ "$IS_GAMESCOPE" = "1" ]; then
-    DETECTED_RES=$(xdpyinfo 2>/dev/null | awk '/dimensions:/ {print $2}')
-    if [ -n "$DETECTED_RES" ]; then
-        RES_W="${DETECTED_RES%x*}"
-        RES_H="${DETECTED_RES#*x}"
-    else
-        RES_W="${GAMESCOPE_WIDTH:-${STEAM_GAME_WIDTH:-1280}}"
-        RES_H="${GAMESCOPE_HEIGHT:-${STEAM_GAME_HEIGHT:-800}}"
-    fi
     python3 -c "
 import json, os
 p = os.path.join('${LADYBIRD_CONFIG_DIR}', 'Settings.json')
@@ -230,8 +254,16 @@ try:
         d = json.load(f)
 except Exception:
     d = {}
-d['window'] = {'position': {'x': 0, 'y': 0}, 'size': {'width': int('${RES_W}'), 'height': int('${RES_H}')}, 'maximized': True}
-d.setdefault('content', {})['defaultZoomLevelFactor'] = 1.0
+try:
+    scale = float(os.environ.get('QT_SCALE_FACTOR', '1') or '1')
+    if scale <= 0:
+        scale = 1.0
+except Exception:
+    scale = 1.0
+log_w = max(1, round(int('${RES_W}') / scale))
+log_h = max(1, round(int('${RES_H}') / scale))
+d['window'] = {'position': {'x': 0, 'y': 0}, 'size': {'width': log_w, 'height': log_h}, 'maximized': True}
+d.setdefault('content', {}).setdefault('defaultZoomLevelFactor', 1.0)
 d.setdefault('configVariables', {})['ui.window.use_client_side_decorations'] = False
 with open(p, 'w', encoding='utf-8') as f:
     json.dump(d, f)
