@@ -336,6 +336,16 @@ EOF
     fi
 fi
 
+# Refresh existing deckybird-webapp-launch script so previously created WebApps get profile-sharing updates
+if [ -f "${HOME}/.local/bin/deckybird-webapp-launch" ] && [ -f "${CURRENTDIR}/usr/lib/deckybird-bridge/deckybird_webapp_manager.py" ]; then
+    python3 -c "
+import sys
+sys.path.insert(0, '${CURRENTDIR}/usr/lib/deckybird-bridge')
+import deckybird_webapp_manager as wm
+wm.ensure_launcher_script()
+" >/dev/null 2>&1 || true
+fi
+
 # Start background gamepad controller daemon
 CONTROLLER_PID=""
 if [ -x "${CURRENTDIR}/usr/bin/deckybird-controller" ] && ! pgrep -f "decky.*-controller" >/dev/null 2>&1; then

@@ -147,6 +147,11 @@ static const TransEntry kTranslations[] = {
     {"Process Manager", "Диспетчер процессов"},
     {"Translation", "Перевод"},
     {"Unload Tab", "Выгрузить вкладку"},
+    {"Unload This and 1 Other Tab from the Same Site", "Выгрузить эту и ещё 1 вкладку с этого сайта"},
+    {"Unload This and %1 Other Tabs from the Same Site", "Выгрузить эту и ещё %1 вкладок с этого сайта"},
+    {"Unloads in %1 if it stays hidden", "Выгрузится через %1, если останется скрытой"},
+    {"Statistics", "Статистика"},
+    {"Open in Private Window", "Открыть в приватном окне"},
     {"Move to New Window", "Переместить в новое окно"},
     {"Search Tabs...", "Поиск по вкладкам…"},
     {"Search Tabs…", "Поиск по вкладкам…"},
@@ -250,6 +255,25 @@ static const char* lookup_translation(const char* src) {
     auto it = dict.find(clean);
     if (it != dict.end()) {
         return it->second.c_str();
+    }
+    // Support %1 placeholder patterns (e.g. "Unload This and %1 Other Tabs from the Same Site")
+    static thread_local std::string formatted;
+    for (const auto& kv : dict) {
+        size_t pos = kv.first.find("%1");
+        if (pos == std::string::npos) continue;
+        std::string prefix = kv.first.substr(0, pos);
+        std::string suffix = kv.first.substr(pos + 2);
+        if (clean.size() > prefix.size() + suffix.size() &&
+            clean.compare(0, prefix.size(), prefix) == 0 &&
+            clean.compare(clean.size() - suffix.size(), suffix.size(), suffix) == 0) {
+            std::string arg = clean.substr(prefix.size(), clean.size() - prefix.size() - suffix.size());
+            formatted = kv.second;
+            size_t tpos = formatted.find("%1");
+            if (tpos != std::string::npos) {
+                formatted.replace(tpos, 2, arg);
+            }
+            return formatted.c_str();
+        }
     }
     return nullptr;
 }

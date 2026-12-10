@@ -134,11 +134,27 @@ if [ ! -f "$CONFIG_FILE" ]; then
     exit 1
 fi
 
-mkdir -p "${{PROFILE_DIR}}/config"
+mkdir -p "${{PROFILE_DIR}}/config" "${{PROFILE_DIR}}/data"
 APP_URL=$(python3 -c "import json; print(json.load(open('$CONFIG_FILE'))['url'])")
 
+# Share login state (cookies, localStorage, IndexedDB, OPFS, site permissions) with default browser profile
+DEFAULT_CONFIG_DIR="${{XDG_CONFIG_HOME:-${{HOME}}/.config}}/Ladybird/Profiles/default"
+DEFAULT_DATA_DIR="${{XDG_DATA_HOME:-${{HOME}}/.local/share}}/Ladybird/Profiles/default"
+if [ -f "${{DEFAULT_DATA_DIR}}/Ladybird.db" ] && [ ! -L "${{PROFILE_DIR}}/data/Ladybird.db" ]; then
+    rm -f "${{PROFILE_DIR}}/data/Ladybird.db" "${{PROFILE_DIR}}/data/Ladybird.db-wal" "${{PROFILE_DIR}}/data/Ladybird.db-shm"
+    ln -s "${{DEFAULT_DATA_DIR}}/Ladybird.db" "${{PROFILE_DIR}}/data/Ladybird.db"
+fi
+if [ -d "${{DEFAULT_DATA_DIR}}/FileSystem" ] && [ ! -L "${{PROFILE_DIR}}/data/FileSystem" ]; then
+    rm -rf "${{PROFILE_DIR}}/data/FileSystem"
+    ln -s "${{DEFAULT_DATA_DIR}}/FileSystem" "${{PROFILE_DIR}}/data/FileSystem"
+fi
+if [ -f "${{DEFAULT_CONFIG_DIR}}/Permissions.json" ] && [ ! -L "${{PROFILE_DIR}}/config/Permissions.json" ]; then
+    rm -f "${{PROFILE_DIR}}/config/Permissions.json"
+    ln -s "${{DEFAULT_CONFIG_DIR}}/Permissions.json" "${{PROFILE_DIR}}/config/Permissions.json"
+fi
+
 # Seed Settings.json in profile/config/Settings.json (where Ladybird --profile-path reads it)
-DEFAULT_SETTINGS="${{XDG_CONFIG_HOME:-${{HOME}}/.config}}/Ladybird/Profiles/default/Settings.json"
+DEFAULT_SETTINGS="${{DEFAULT_CONFIG_DIR}}/Settings.json"
 PROFILE_SETTINGS="${{PROFILE_DIR}}/config/Settings.json"
 if [ ! -f "$PROFILE_SETTINGS" ]; then
     if [ -f "$DEFAULT_SETTINGS" ]; then
