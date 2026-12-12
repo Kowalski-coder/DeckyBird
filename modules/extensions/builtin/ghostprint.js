@@ -1,6 +1,19 @@
-// GhostPrint — Anti-Fingerprinting Protection for DeckyBird
+// GhostPrint (DeckyShield) — Anti-Fingerprinting Protection for DeckyBird
 (() => {
   if (window.__deckyGhostPrintActive) return;
+  const host = (location.hostname || "").toLowerCase();
+  // Do not perturb Canvas/WebGL/Audio on strict SSO/auth portals (e.g. Google BotGuard)
+  if (
+    host === "accounts.google.com" ||
+    host === "accounts.youtube.com" ||
+    host === "myaccount.google.com" ||
+    host === "ogs.google.com" ||
+    host === "login.microsoftonline.com" ||
+    host === "login.live.com" ||
+    host === "appleid.apple.com"
+  ) {
+    return;
+  }
   window.__deckyGhostPrintActive = true;
 
   const cfg = Object.assign({
@@ -66,7 +79,7 @@
       proto.getParameter = function (param) {
         // UNMASKED_VENDOR_WEBGL (0x9245), UNMASKED_RENDERER_WEBGL (0x9246)
         if (param === 0x9245) return "Mesa";
-        if (param === 0x9246) return "AMD Radeon Graphics (DeckyBird GhostPrint)";
+        if (param === 0x9246) return "AMD Radeon Graphics";
         return origGetParam.apply(this, arguments);
       };
     };

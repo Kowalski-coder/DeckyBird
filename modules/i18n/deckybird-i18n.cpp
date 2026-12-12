@@ -146,6 +146,7 @@ static const TransEntry kTranslations[] = {
     {"Task Manager", "Диспетчер задач"},
     {"Process Manager", "Диспетчер процессов"},
     {"Translation", "Перевод"},
+    {"Translate", "Перевести"},
     {"Unload Tab", "Выгрузить вкладку"},
     {"Unload This and 1 Other Tab from the Same Site", "Выгрузить эту и ещё 1 вкладку с этого сайта"},
     {"Unload This and %1 Other Tabs from the Same Site", "Выгрузить эту и ещё %1 вкладок с этого сайта"},

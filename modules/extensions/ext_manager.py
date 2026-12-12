@@ -27,7 +27,18 @@ STATE_FILE = os.path.join(DATA_DIR, "extensions_state.json")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 _STATE_LOCK = threading.Lock()
+_STATE_CACHE = None
+_STATE_MTIME = 0.0
+_LAST_STATS_SAVE = 0.0
 _PB_SEEN = {}  # third_party_base_domain -> set(first_party_base_domains)
+
+# Never strip cookies or heuristically block SSO / auth / Google identity domains
+AUTH_PASSTHROUGH_DOMAINS = {
+    "google.com", "gstatic.com", "googleapis.com", "googleusercontent.com",
+    "youtube.com", "ytimg.com", "recaptcha.net", "hcaptcha.com",
+    "challenges.cloudflare.com", "microsoftonline.com", "live.com", "apple.com",
+    "steampowered.com", "steamcommunity.com", "github.com",
+}
 
 CDN_HOSTS = {
     "ajax.googleapis.com",
@@ -117,29 +128,19 @@ def _default_state() -> dict:
                 "description": "Закадровый перевод видео на YouTube, Twitch, VK, Rutube и других сайтах.",
                 "enabled": True,
             },
-            "ublock": {
-                "id": "ublock",
-                "name": "uBlock Origin",
-                "version": "1.x",
-                "description": "Блокировка рекламы, трекеров и косметическая фильтрация элементов.",
-                "enabled": True,
-                "blocked_count": 0,
-                "custom_rules": [],
-            },
-            "decentraleyes": {
-                "id": "decentraleyes",
-                "name": "Decentraleyes",
-                "version": "2.x",
-                "description": "Локальное кэширование и подмена популярных CDN-библиотек без слежки.",
-                "enabled": True,
-                "hits": 0,
-            },
-            "ghostprint": {
-                "id": "ghostprint",
-                "name": "GhostPrint",
+            "deckyshield": {
+                "id": "deckyshield",
+                "name": "DeckyShield",
                 "version": "1.0",
-                "description": "Защита от цифрового отпечатка (Canvas, WebGL, AudioContext, Navigator, WebRTC).",
+                "description": "Комплексная защита: блокировка рекламы и трекеров, анти-фингерпринтинг и локальный кэш CDN.",
                 "enabled": True,
+                "adblock_enabled": True,
+                "tracker_enabled": True,
+                "cdn_cache_enabled": True,
+                "fingerprint_enabled": True,
+                "blocked_count": 0,
+                "hits": 0,
+                "custom_rules": [],
                 "config": {
                     "canvas": True,
                     "webgl": True,
@@ -147,14 +148,6 @@ def _default_state() -> dict:
                     "navigator": True,
                     "webrtc": True,
                 },
-            },
-            "privacy-badger": {
-                "id": "privacy-badger",
-                "name": "Privacy Badger",
-                "version": "2026.1",
-                "description": "Эвристическая защита от сторонних трекеров и скрытого отслеживания cookies.",
-                "enabled": True,
-                "blocked_count": 0,
                 "domains": {},  # domain -> "block" | "cookieblock" | "allow"
             },
         },
@@ -162,17 +155,65 @@ def _default_state() -> dict:
     }
 
 
+def _migrate_to_deckyshield(st: dict) -> bool:
+    """Migrates legacy ublock/decentraleyes/ghostprint/privacy-badger into deckyshield."""
+    builtins = st.setdefault("builtins", {})
+    legacy_keys = ("ublock", "decentraleyes", "ghostprint", "privacy-badger")
+    if not any(k in builtins for k in legacy_keys):
+        return False
+
+    ds = builtins.get("deckyshield") or _default_state()["builtins"]["deckyshield"].copy()
+    ub = builtins.pop("ublock", {})
+    dec = builtins.pop("decentraleyes", {})
+    gp = builtins.pop("ghostprint", {})
+    pb = builtins.pop("privacy-badger", {})
+
+    ds["blocked_count"] = ds.get("blocked_count", 0) + ub.get("blocked_count", 0) + pb.get("blocked_count", 0)
+    ds["hits"] = ds.get("hits", 0) + dec.get("hits", 0)
+    if ub.get("custom_rules"):
+        ds["custom_rules"] = list(dict.fromkeys(ds.get("custom_rules", []) + ub["custom_rules"]))
+    if isinstance(gp.get("config"), dict):
+        ds.setdefault("config", {}).update(gp["config"])
+    if isinstance(pb.get("domains"), dict):
+        domains = ds.setdefault("domains", {})
+        for dom, act in pb["domains"].items():
+            if not _domain_matches(dom, AUTH_PASSTHROUGH_DOMAINS):
+                domains.setdefault(dom, act)
+    if "enabled" not in builtins.get("deckyshield", {}):
+        ds["enabled"] = any(x.get("enabled", True) for x in (ub, dec, gp, pb) if x) or True
+    if ub:
+        ds["adblock_enabled"] = ub.get("enabled", True)
+    if pb:
+        ds["tracker_enabled"] = pb.get("enabled", True)
+    if dec:
+        ds["cdn_cache_enabled"] = dec.get("enabled", True)
+    if gp:
+        ds["fingerprint_enabled"] = gp.get("enabled", True)
+
+    builtins["deckyshield"] = ds
+    return True
+
+
 def load_state() -> dict:
+    global _STATE_CACHE, _STATE_MTIME
     with _STATE_LOCK:
         if not os.path.isfile(STATE_FILE):
             st = _default_state()
             _save_state_unlocked(st)
+            _STATE_CACHE = st
             return st
+        try:
+            mtime = os.path.getmtime(STATE_FILE)
+        except OSError:
+            mtime = 0.0
+        if _STATE_CACHE is not None and mtime == _STATE_MTIME:
+            return _STATE_CACHE
         try:
             with open(STATE_FILE, "r", encoding="utf-8") as f:
                 st = json.load(f)
         except Exception:
             st = _default_state()
+        migrated = _migrate_to_deckyshield(st)
         defaults = _default_state()
         st["mitm_enabled"] = True
         st.setdefault("autoupdate_enabled", True)
@@ -180,21 +221,54 @@ def load_state() -> dict:
         for k, v in defaults["builtins"].items():
             if k not in st["builtins"]:
                 st["builtins"][k] = v
+            elif isinstance(v, dict):
+                for dk, dv in v.items():
+                    st["builtins"][k].setdefault(dk, dv)
+        # Clean any accidentally learned auth domains from domains map
+        ds_domains = st["builtins"].get("deckyshield", {}).get("domains", {})
+        for dom in list(ds_domains.keys()):
+            if _domain_matches(dom, AUTH_PASSTHROUGH_DOMAINS):
+                ds_domains.pop(dom, None)
+                migrated = True
+        # Clean legacy google-translate builtin entry if present
+        st["builtins"].pop("google-translate", None)
         st.setdefault("custom", {})
+        if migrated:
+            _save_state_unlocked(st)
+            try:
+                mtime = os.path.getmtime(STATE_FILE)
+            except OSError:
+                pass
+        _STATE_CACHE = st
+        _STATE_MTIME = mtime
         return st
 
 
 def _save_state_unlocked(st: dict):
+    global _STATE_CACHE, _STATE_MTIME
     os.makedirs(DATA_DIR, exist_ok=True)
     tmp = STATE_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(st, f, indent=2, ensure_ascii=False)
     os.replace(tmp, STATE_FILE)
+    _STATE_CACHE = st
+    try:
+        _STATE_MTIME = os.path.getmtime(STATE_FILE)
+    except OSError:
+        pass
 
 
 def save_state(st: dict):
     with _STATE_LOCK:
         _save_state_unlocked(st)
+
+
+def _save_stats_throttled(st: dict):
+    global _LAST_STATS_SAVE
+    now = time.time()
+    if now - _LAST_STATS_SAVE >= 5.0:
+        _LAST_STATS_SAVE = now
+        save_state(st)
 
 
 def _base_domain(host: str) -> str:
@@ -225,33 +299,35 @@ def should_block_request(host: str, path: str, referer_host: str = "") -> tuple:
     if not host_l or host_l in ("127.0.0.1", "localhost"):
         return False, "", False
 
-    # 1. uBlock Origin
-    ub = st["builtins"].get("ublock", {})
-    if ub.get("enabled", True):
-        custom_rules = set(r.strip().lower() for r in ub.get("custom_rules", []) if r.strip())
-        if _domain_matches(host_l, UBLOCK_BLOCKED_DOMAINS) or _domain_matches(host_l, custom_rules):
-            ub["blocked_count"] = ub.get("blocked_count", 0) + 1
-            save_state(st)
-            return True, "uBlock Origin", False
+    ds = st["builtins"].get("deckyshield", {})
+    if not ds.get("enabled", True):
+        return False, "", False
 
-    # 2. Privacy Badger
-    pb = st["builtins"].get("privacy-badger", {})
-    if pb.get("enabled", True) and referer_host:
+    # 1. DeckyShield AdBlock (uBlock Origin rules)
+    if ds.get("adblock_enabled", True):
+        custom_rules = set(r.strip().lower() for r in ds.get("custom_rules", []) if r.strip())
+        if _domain_matches(host_l, UBLOCK_BLOCKED_DOMAINS) or _domain_matches(host_l, custom_rules):
+            ds["blocked_count"] = ds.get("blocked_count", 0) + 1
+            _save_stats_throttled(st)
+            return True, "DeckyShield (AdBlock)", False
+
+    # 2. DeckyShield Tracker Protection (Privacy Badger heuristics)
+    if ds.get("tracker_enabled", True) and referer_host and not _domain_matches(host_l, AUTH_PASSTHROUGH_DOMAINS):
         ref_base = _base_domain(referer_host)
         req_base = _base_domain(host_l)
         if ref_base and req_base and ref_base != req_base:
-            domains_map = pb.setdefault("domains", {})
+            domains_map = ds.setdefault("domains", {})
             action = domains_map.get(req_base)
             if not action and _domain_matches(host_l, KNOWN_TRACKER_DOMAINS):
                 action = "cookieblock"
                 domains_map[req_base] = action
-                save_state(st)
+                _save_stats_throttled(st)
             if action == "block":
-                pb["blocked_count"] = pb.get("blocked_count", 0) + 1
-                save_state(st)
-                return True, "Privacy Badger", False
+                ds["blocked_count"] = ds.get("blocked_count", 0) + 1
+                _save_stats_throttled(st)
+                return True, "DeckyShield (Tracker)", False
             if action == "cookieblock":
-                return False, "Privacy Badger (cookieblock)", True
+                return False, "DeckyShield (cookieblock)", True
 
     return False, "", False
 
@@ -259,7 +335,10 @@ def should_block_request(host: str, path: str, referer_host: str = "") -> tuple:
 def record_third_party_cookie(host: str, referer_host: str):
     if not host or not referer_host:
         return
-    req_base = _base_domain(host)
+    host_l = (host or "").lower().split(":")[0]
+    if _domain_matches(host_l, AUTH_PASSTHROUGH_DOMAINS):
+        return
+    req_base = _base_domain(host_l)
     ref_base = _base_domain(referer_host)
     if not req_base or not ref_base or req_base == ref_base:
         return
@@ -267,9 +346,9 @@ def record_third_party_cookie(host: str, referer_host: str):
     seen.add(ref_base)
     if len(seen) >= 3:
         st = load_state()
-        pb = st["builtins"].get("privacy-badger", {})
-        if pb.get("enabled", True):
-            domains_map = pb.setdefault("domains", {})
+        ds = st["builtins"].get("deckyshield", {})
+        if ds.get("enabled", True) and ds.get("tracker_enabled", True):
+            domains_map = ds.setdefault("domains", {})
             if req_base not in domains_map:
                 domains_map[req_base] = "cookieblock"
                 save_state(st)
@@ -278,8 +357,8 @@ def record_third_party_cookie(host: str, referer_host: str):
 def try_decentraleyes(host: str, path: str):
     """If host is a supported CDN and path is .js/.css, serve from local cache."""
     st = load_state()
-    dec = st["builtins"].get("decentraleyes", {})
-    if not st.get("mitm_enabled", True) or not dec.get("enabled", True):
+    ds = st["builtins"].get("deckyshield", {})
+    if not st.get("mitm_enabled", True) or not ds.get("enabled", True) or not ds.get("cdn_cache_enabled", True):
         return None
     host_l = (host or "").lower().split(":")[0]
     if host_l not in CDN_HOSTS:
@@ -296,8 +375,8 @@ def try_decentraleyes(host: str, path: str):
     if os.path.isfile(cache_path):
         with open(cache_path, "rb") as f:
             data = f.read()
-        dec["hits"] = dec.get("hits", 0) + 1
-        save_state(st)
+        ds["hits"] = ds.get("hits", 0) + 1
+        _save_stats_throttled(st)
         return data, ctype
 
     try:
@@ -307,8 +386,8 @@ def try_decentraleyes(host: str, path: str):
                 data = resp.read()
                 with open(cache_path, "wb") as f:
                     f.write(data)
-                dec["hits"] = dec.get("hits", 0) + 1
-                save_state(st)
+                ds["hits"] = ds.get("hits", 0) + 1
+                _save_stats_throttled(st)
                 return data, ctype
     except Exception:
         pass
@@ -351,18 +430,16 @@ def get_injection_snippets(url: str) -> tuple:
     parsed = urllib.parse.urlparse(url)
     host_l = (parsed.hostname or "").lower()
 
-    # 1. GhostPrint (always in <head> before page scripts)
-    gp = st["builtins"].get("ghostprint", {})
-    if gp.get("enabled", True):
-        gp_js = _read_builtin_text("ghostprint.js")
-        if gp_js:
-            cfg_json = json.dumps(gp.get("config", {}))
-            head_parts.append(f"<script>window.__deckyGhostPrintConfig={cfg_json};\n{gp_js}</script>")
-
-    # 2. uBlock Origin cosmetic CSS
-    ub = st["builtins"].get("ublock", {})
-    if ub.get("enabled", True):
-        head_parts.append(f"<style id=\"deckybird-ublock-cosmetic\">{UBLOCK_COSMETIC_CSS}</style>")
+    # 1. DeckyShield (GhostPrint anti-fingerprinting + AdBlock cosmetic CSS)
+    ds = st["builtins"].get("deckyshield", {})
+    if ds.get("enabled", True):
+        if ds.get("fingerprint_enabled", True):
+            gp_js = _read_builtin_text("ghostprint.js")
+            if gp_js:
+                cfg_json = json.dumps(ds.get("config", {}))
+                head_parts.append(f"<script>window.__deckyGhostPrintConfig={cfg_json};\n{gp_js}</script>")
+        if ds.get("adblock_enabled", True):
+            head_parts.append(f"<style id=\"deckybird-ublock-cosmetic\">{UBLOCK_COSMETIC_CSS}</style>")
 
     need_polyfill = False
     script_tags_body = []
@@ -735,19 +812,21 @@ def toggle_extension(ext_id: str, enabled: bool) -> dict:
 
 def update_extension_config(ext_id: str, payload: dict) -> dict:
     st = load_state()
-    if ext_id == "ublock":
+    if ext_id == "deckyshield":
+        ds = st["builtins"].setdefault("deckyshield", _default_state()["builtins"]["deckyshield"].copy())
+        for toggle_key in ("adblock_enabled", "tracker_enabled", "cdn_cache_enabled", "fingerprint_enabled"):
+            if toggle_key in payload:
+                ds[toggle_key] = bool(payload[toggle_key])
         rules = payload.get("custom_rules")
         if isinstance(rules, list):
-            st["builtins"]["ublock"]["custom_rules"] = [str(r).strip() for r in rules if str(r).strip()]
-    elif ext_id == "ghostprint":
+            ds["custom_rules"] = [str(r).strip() for r in rules if str(r).strip()]
         cfg = payload.get("config")
         if isinstance(cfg, dict):
-            st["builtins"]["ghostprint"]["config"].update(cfg)
-    elif ext_id == "privacy-badger":
+            ds.setdefault("config", {}).update(cfg)
         domain = payload.get("domain")
         action = payload.get("action")
         if domain and action in ("allow", "block", "cookieblock", "delete"):
-            domains = st["builtins"]["privacy-badger"].setdefault("domains", {})
+            domains = ds.setdefault("domains", {})
             if action == "delete":
                 domains.pop(domain, None)
             else:

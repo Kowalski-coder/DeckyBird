@@ -45,6 +45,78 @@ SHORTCUT_ICONS_DIR = os.path.join(DATA_DIR, "shortcut_icons")
 STEAM_AVATAR_PATH = os.path.join(DATA_DIR, "steam_avatar.jpg")
 STEAM_PROFILE_PATH = os.path.join(DATA_DIR, "steam_profile.json")
 _SHORTCUTS_LOCK = threading.Lock()
+_TRANSLATE_COND = threading.Condition()
+_TRANSLATE_SEQ = 0
+_TRANSLATE_TARGET_URL = ""
+TRANSLATE_CONFIG_PATH = os.path.join(DATA_DIR, "translate_config.json")
+
+
+def _load_translate_config() -> dict:
+    if os.path.isfile(TRANSLATE_CONFIG_PATH):
+        try:
+            with open(TRANSLATE_CONFIG_PATH, "r", encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, dict):
+                return {"target_lang": str(d.get("target_lang") or "auto")}
+        except Exception:
+            pass
+    return {"target_lang": "auto"}
+
+
+def _save_translate_config(cfg: dict):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(TRANSLATE_CONFIG_PATH, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+
+
+def _resolve_translate_lang(req_tl: str = "auto") -> str:
+    tl = (req_tl or "auto").strip()
+    if tl == "auto":
+        tl = (_load_translate_config().get("target_lang") or "auto").strip()
+    if tl == "auto":
+        tl = (get_i18n_dict().get("lang") or "en").strip()
+    if tl == "es-419":
+        tl = "es"
+    elif tl == "pt-BR":
+        tl = "pt"
+    return tl
+
+
+_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _translate_batch(texts: list, tl: str) -> list:
+    if not texts:
+        return []
+    pairs = [("client", "dict-chrome-ex"), ("sl", "auto"), ("tl", tl)]
+    url = f"https://clients5.google.com/translate_a/t?{urllib.parse.urlencode(pairs)}"
+    body = urllib.parse.urlencode([("q", t) for t in texts]).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+        },
+        method="POST",
+    )
+    try:
+        with _DIRECT_OPENER.open(req, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        if isinstance(data, list):
+            out = []
+            for i, item in enumerate(data):
+                if isinstance(item, list) and item and isinstance(item[0], str):
+                    out.append(item[0])
+                elif isinstance(item, str):
+                    out.append(item)
+                else:
+                    out.append(texts[i] if i < len(texts) else "")
+            if len(out) == len(texts):
+                return out
+    except Exception:
+        pass
+    return texts
 
 for _p in (
     os.path.join(SCRIPT_DIR, "..", "webapps"),
@@ -785,6 +857,57 @@ class ControlHandler(BaseHTTPRequestHandler):
                     self._send_bytes(200, "image/png", f.read())
             else:
                 self._send_bytes(404, "text/plain", b"")
+        elif path == "/api/ext/translate_config":
+            self._send_json(200, {"ok": True, **_load_translate_config()})
+        elif path == "/api/ext/translate_wait":
+            try:
+                client_seq = int((qs.get("seq") or ["0"])[0])
+            except Exception:
+                client_seq = 0
+            page_url = (qs.get("url") or [""])[0].strip()
+            with _TRANSLATE_COND:
+                if _TRANSLATE_SEQ <= client_seq:
+                    _TRANSLATE_COND.wait(timeout=20.0)
+                cur_seq = _TRANSLATE_SEQ
+                trg_url = _TRANSLATE_TARGET_URL
+            should_tr = False
+            if cur_seq > client_seq:
+                if not trg_url or not page_url:
+                    should_tr = True
+                else:
+                    p_req = urllib.parse.urlparse(page_url)
+                    t_norm = trg_url if "://" in trg_url else ("https://" + trg_url)
+                    p_trg = urllib.parse.urlparse(t_norm)
+                    h_req = (p_req.hostname or "").lower()
+                    h_trg = (p_trg.hostname or "").lower()
+                    if not h_trg or h_req == h_trg or ext_mgr._base_domain(h_req) == ext_mgr._base_domain(h_trg):
+                        should_tr = True
+            tl = _resolve_translate_lang("auto") if should_tr else "auto"
+            self._send_json(200, {"ok": True, "translate": should_tr, "seq": cur_seq, "tl": tl})
+        elif path == "/api/ext/translate":
+            target_url = (qs.get("url") or [""])[0].strip()
+            if not target_url:
+                self._send_json(400, {"ok": False, "error": "invalid_url"})
+                return
+            if "://" not in target_url:
+                target_url = "https://" + target_url
+            if not (target_url.startswith("http://") or target_url.startswith("https://")):
+                self._send_json(400, {"ok": False, "error": "invalid_url"})
+                return
+            st = ext_mgr.load_state()
+            gt = st.get("builtins", {}).get("google-translate", {})
+            tl = (gt.get("target_lang") or "auto").strip()
+            if tl == "auto":
+                tl = (get_i18n_dict().get("lang") or "en").strip()
+            if tl in ("es-419",):
+                tl = "es"
+            elif tl in ("pt-BR",):
+                tl = "pt"
+            dest = f"https://translate.google.com/translate?sl=auto&tl={urllib.parse.quote(tl, safe='')}&u={urllib.parse.quote(target_url, safe='')}"
+            self.send_response(302)
+            self.send_header("Location", dest)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
         elif path == "/webapps":
             p = find_ui_file("webapps.html")
             if p:
@@ -884,6 +1007,29 @@ class ControlHandler(BaseHTTPRequestHandler):
         elif path == "/api/webapps/delete":
             body = self._read_json_body()
             self._send_json(200, webapp_mgr.delete_webapp(body.get("id", "")))
+        elif path == "/api/ext/translate_trigger":
+            global _TRANSLATE_SEQ, _TRANSLATE_TARGET_URL
+            body = self._read_json_body()
+            with _TRANSLATE_COND:
+                _TRANSLATE_SEQ += 1
+                _TRANSLATE_TARGET_URL = (body.get("url") or "").strip()
+                _TRANSLATE_COND.notify_all()
+            self._send_json(200, {"ok": True, "seq": _TRANSLATE_SEQ})
+        elif path == "/api/ext/translate_batch":
+            body = self._read_json_body()
+            texts = body.get("texts") or []
+            if not isinstance(texts, list):
+                self._send_json(400, {"ok": False, "error": "invalid_texts"})
+                return
+            tl = _resolve_translate_lang(body.get("tl") or "auto")
+            translated = _translate_batch([str(x) for x in texts], tl)
+            self._send_json(200, {"ok": True, "translated": translated, "tl": tl})
+        elif path == "/api/ext/translate_config":
+            body = self._read_json_body()
+            tl = str(body.get("target_lang") or "auto").strip() or "auto"
+            cfg = {"target_lang": tl}
+            _save_translate_config(cfg)
+            self._send_json(200, {"ok": True, **cfg})
         elif path == "/api/ext/toggle":
             body = self._read_json_body()
             self._send_json(200, ext_mgr.toggle_extension(body.get("id", ""), body.get("enabled", True)))
@@ -940,6 +1086,21 @@ class ControlHandler(BaseHTTPRequestHandler):
 
 
 PAGE_SCRIPT_JS = ""
+BRAVE_TRANSLATE_JS = ""
+
+
+def find_brave_translate_script() -> str:
+    for candidate in (
+        os.path.join(SCRIPT_DIR, "brave_translate.js"),
+        os.path.join(SCRIPT_DIR, "..", "share", "deckybird", "brave_translate.js"),
+    ):
+        if os.path.isfile(candidate):
+            try:
+                with open(candidate, "r", encoding="utf-8") as f:
+                    return f.read()
+            except Exception:
+                pass
+    return ""
 
 
 def tunnel_sockets(a, b):
@@ -1043,6 +1204,7 @@ class SelectiveProxyHandler(BaseHTTPRequestHandler):
         self._handle_tls_http(tls_conn, host)
 
     def _handle_tls_http(self, tls_conn, host):
+        origin_conn = None
         try:
             rfile = tls_conn.makefile("rb")
             wfile = tls_conn.makefile("wb")
@@ -1111,9 +1273,22 @@ class SelectiveProxyHandler(BaseHTTPRequestHandler):
                 fwd_headers["Host"] = host
                 fwd_headers["Accept-Encoding"] = "gzip, deflate"
 
-                conn = http.client.HTTPSConnection(host, 443, timeout=25)
-                conn.request(method, path, body=body if body else None, headers=fwd_headers)
-                resp = conn.getresponse()
+                resp = None
+                for attempt in range(2):
+                    if origin_conn is None:
+                        origin_conn = http.client.HTTPSConnection(host, 443, timeout=25)
+                    try:
+                        origin_conn.request(method, path, body=body if body else None, headers=fwd_headers)
+                        resp = origin_conn.getresponse()
+                        break
+                    except Exception:
+                        try:
+                            origin_conn.close()
+                        except Exception:
+                            pass
+                        origin_conn = None
+                        if attempt == 1:
+                            raise
 
                 resp_headers_list = resp.getheaders()
                 for hk, hv in resp_headers_list:
@@ -1151,12 +1326,15 @@ class SelectiveProxyHandler(BaseHTTPRequestHandler):
 
                     if host.lower() in TARGET_HOSTS and PAGE_SCRIPT_JS and is_decky_loader_installed():
                         body_inj += f'\n<script id="deckybird-bridge">\n{PAGE_SCRIPT_JS}\n</script>\n'
+                    if BRAVE_TRANSLATE_JS and host.lower() not in ("accounts.google.com", "accounts.youtube.com", "myaccount.google.com"):
+                        body_inj += f'\n<script id="deckybird-brave-translate">\n{BRAVE_TRANSLATE_JS}\n</script>\n'
 
                     if head_inj or body_inj:
                         resp_headers = [
                             (k, v) for k, v in resp_headers
-                            if k.lower() not in ("content-security-policy", "content-security-policy-report-only")
+                            if k.lower() not in ("content-security-policy", "content-security-policy-report-only", "cache-control", "etag", "last-modified")
                         ]
+                        resp_headers.append(("Cache-Control", "no-store"))
                         if head_inj:
                             h_idx = html.lower().find("<head>")
                             if h_idx != -1:
@@ -1172,10 +1350,20 @@ class SelectiveProxyHandler(BaseHTTPRequestHandler):
                         resp_body = html.encode("utf-8")
 
                 self._write_http_response(wfile, resp.status, resp_headers, resp_body, reason=resp.reason or "OK", is_head=(method == "HEAD"))
-                conn.close()
+                if (resp.getheader("Connection") or "").lower() == "close":
+                    try:
+                        origin_conn.close()
+                    except Exception:
+                        pass
+                    origin_conn = None
         except Exception:
             pass
         finally:
+            if origin_conn is not None:
+                try:
+                    origin_conn.close()
+                except Exception:
+                    pass
             try:
                 tls_conn.close()
             except Exception:
@@ -1218,8 +1406,9 @@ def main():
     if "--init-only" in sys.argv:
         return
 
-    global PAGE_SCRIPT_JS
+    global PAGE_SCRIPT_JS, BRAVE_TRANSLATE_JS
     PAGE_SCRIPT_JS = find_page_script()
+    BRAVE_TRANSLATE_JS = find_brave_translate_script()
     ext_mgr.start_autoupdate_loop()
 
     ctrl_server = ThreadingHTTPServer(("127.0.0.1", CONTROL_PORT), ControlHandler)

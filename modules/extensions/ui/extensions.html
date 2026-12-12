@@ -230,15 +230,14 @@
 
     function render() {
       builtinsGrid.innerHTML = "";
-      const bOrder = ["vot", "ublock", "decentraleyes", "ghostprint", "privacy-badger"];
+      const bOrder = ["vot", "deckyshield"];
       for (const id of bOrder) {
         const ext = currentState.builtins[id];
         if (!ext) continue;
         let stat = tr("Готов к работе");
-        if (id === "ublock") stat = tr("Заблокировано: {n}").replace("{n}", ext.blocked_count || 0);
-        if (id === "decentraleyes") stat = tr("Локальных кэш-хитов: {n}").replace("{n}", ext.hits || 0);
-        if (id === "privacy-badger") stat = tr("Трекеров: {t} (блок: {b})").replace("{t}", Object.keys(ext.domains || {}).length).replace("{b}", ext.blocked_count || 0);
-        if (id === "ghostprint") stat = tr("Защита отпечатка");
+        if (id === "deckyshield") {
+          stat = `${tr("Заблокировано: {n}").replace("{n}", ext.blocked_count || 0)} • ${tr("Кэш: {n}").replace("{n}", ext.hits || 0)} • ${tr("Трекеров: {t}").replace("{t}", Object.keys(ext.domains || {}).length)}`;
+        }
         if (id === "vot") stat = tr("Видео-перевод активен");
 
         const card = document.createElement("div");
@@ -257,7 +256,7 @@
           <div class="ext-desc">${tr(ext.description)}</div>
           <div class="ext-foot">
             <span class="stat-badge">${stat}</span>
-            ${["ublock", "ghostprint", "privacy-badger"].includes(id) ? `<button class="btn btn-cfg">${tr("Настройки")}</button>` : ""}
+            ${id === "deckyshield" ? `<button class="btn btn-cfg">${tr("Настройки")}</button>` : ""}
           </div>
         `;
         card.querySelector("input").addEventListener("change", async (e) => {
@@ -458,42 +457,50 @@
       title.textContent = tr("Настройки: {name}").replace("{name}", ext.name);
       modalBody.appendChild(title);
 
-      if (id === "ublock") {
-        const p = document.createElement("p");
-        p.style.cssText = "font-size:12px;color:#94a3b8;";
-        p.textContent = tr("Дополнительные домены для блокировки (по одному на строку):");
-        const ta = document.createElement("textarea");
-        ta.style.minHeight = "140px";
-        ta.value = (ext.custom_rules || []).join("\n");
-        const saveBtn = document.createElement("button");
-        saveBtn.className = "btn btn-primary";
-        saveBtn.textContent = tr("Сохранить");
-        saveBtn.onclick = async () => {
-          await fetch("/api/ext/config", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id, custom_rules: ta.value.split("\n") })
-          });
-          modalBg.style.display = "none";
-          loadState();
+      if (id === "deckyshield") {
+        const moduleState = {
+          adblock_enabled: ext.adblock_enabled !== false,
+          tracker_enabled: ext.tracker_enabled !== false,
+          cdn_cache_enabled: ext.cdn_cache_enabled !== false,
+          fingerprint_enabled: ext.fingerprint_enabled !== false,
         };
-        modalBody.append(p, ta, saveBtn);
-      } else if (id === "ghostprint") {
+        const moduleLabels = {
+          adblock_enabled: tr("Блокировка рекламы (AdBlock)"),
+          tracker_enabled: tr("Защита от трекеров и cookies"),
+          cdn_cache_enabled: tr("Локальный кэш CDN-библиотек"),
+          fingerprint_enabled: tr("Анти-фингерпринтинг (GhostPrint)"),
+        };
+        for (const [k, label] of Object.entries(moduleLabels)) {
+          const row = document.createElement("label");
+          row.className = "pb-row";
+          row.innerHTML = `<span>${label}</span><input type="checkbox" ${moduleState[k] ? "checked" : ""}>`;
+          row.querySelector("input").onchange = (e) => { moduleState[k] = e.target.checked; };
+          modalBody.appendChild(row);
+        }
+
         const cfg = Object.assign({}, ext.config || {});
-        const labels = {
+        const fpLabels = {
           canvas: tr("Подмена Canvas 2D"),
           webgl: tr("Подмена WebGL (Vendor / Renderer)"),
           audio: tr("Шум AudioContext"),
           navigator: tr("Нормализация Navigator (CPU/RAM)"),
           webrtc: tr("Защита WebRTC от утечки IP"),
         };
-        for (const [k, label] of Object.entries(labels)) {
+        for (const [k, label] of Object.entries(fpLabels)) {
           const row = document.createElement("label");
           row.className = "pb-row";
           row.innerHTML = `<span>${label}</span><input type="checkbox" ${cfg[k] ? "checked" : ""}>`;
           row.querySelector("input").onchange = (e) => { cfg[k] = e.target.checked; };
           modalBody.appendChild(row);
         }
+
+        const p = document.createElement("p");
+        p.style.cssText = "font-size:12px;color:#94a3b8;margin-top:8px;";
+        p.textContent = tr("Дополнительные домены для блокировки (по одному на строку):");
+        const ta = document.createElement("textarea");
+        ta.style.minHeight = "100px";
+        ta.value = (ext.custom_rules || []).join("\n");
+
         const saveBtn = document.createElement("button");
         saveBtn.className = "btn btn-primary";
         saveBtn.textContent = tr("Сохранить");
@@ -501,21 +508,25 @@
           await fetch("/api/ext/config", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id, config: cfg })
+            body: JSON.stringify({
+              id,
+              ...moduleState,
+              config: cfg,
+              custom_rules: ta.value.split("\n"),
+            })
           });
           modalBg.style.display = "none";
           loadState();
         };
-        modalBody.appendChild(saveBtn);
-      } else if (id === "privacy-badger") {
+        modalBody.append(p, ta, saveBtn);
+
         const domains = ext.domains || {};
         const entries = Object.entries(domains);
-        if (!entries.length) {
-          const p = document.createElement("p");
-          p.style.cssText = "font-size:12px;color:#94a3b8;";
-          p.textContent = tr("Трекеры пока не обнаружены. Посетите сайты для автоматического обучения.");
-          modalBody.appendChild(p);
-        } else {
+        if (entries.length) {
+          const tp = document.createElement("p");
+          tp.style.cssText = "font-size:12px;color:#94a3b8;margin-top:10px;";
+          tp.textContent = tr("Обнаруженные трекеры:");
+          modalBody.appendChild(tp);
           for (const [dom, act] of entries) {
             const row = document.createElement("div");
             row.className = "pb-row";
@@ -535,6 +546,64 @@
             modalBody.appendChild(row);
           }
         }
+      } else if (id === "google-translate") {
+        const p = document.createElement("p");
+        p.style.cssText = "font-size:12px;color:#94a3b8;";
+        p.textContent = tr("Язык, на который будут переводиться страницы (исходный определяется автоматически):");
+        const sel = document.createElement("select");
+        sel.style.cssText = "width:100%;padding:8px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;margin:8px 0;";
+        const langs = [
+          ["auto", tr("Язык системы / браузера (по умолчанию)")],
+          ["ru", "Русский (ru)"],
+          ["en", "English (en)"],
+          ["uk", "Українська (uk)"],
+          ["be", "Беларуская (be)"],
+          ["de", "Deutsch (de)"],
+          ["fr", "Français (fr)"],
+          ["es", "Español (es)"],
+          ["it", "Italiano (it)"],
+          ["pt", "Português (pt)"],
+          ["pl", "Polski (pl)"],
+          ["tr", "Türkçe (tr)"],
+          ["ja", "日本語 (ja)"],
+          ["ko", "한국어 (ko)"],
+          ["zh-CN", "简体中文 (zh-CN)"],
+          ["zh-TW", "繁體中文 (zh-TW)"],
+          ["cs", "Čeština (cs)"],
+          ["nl", "Nederlands (nl)"],
+          ["sv", "Svenska (sv)"],
+          ["da", "Dansk (da)"],
+          ["fi", "Suomi (fi)"],
+          ["no", "Norsk (no)"],
+          ["hu", "Magyar (hu)"],
+          ["ro", "Română (ro)"],
+          ["bg", "Български (bg)"],
+          ["el", "Ελληνικά (el)"],
+          ["th", "ไทย (th)"],
+          ["vi", "Tiếng Việt (vi)"],
+          ["id", "Bahasa Indonesia (id)"],
+        ];
+        const cur = ext.target_lang || "auto";
+        for (const [code, label] of langs) {
+          const opt = document.createElement("option");
+          opt.value = code;
+          opt.textContent = label;
+          if (code === cur) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        const saveBtn = document.createElement("button");
+        saveBtn.className = "btn btn-primary";
+        saveBtn.textContent = tr("Сохранить");
+        saveBtn.onclick = async () => {
+          await fetch("/api/ext/config", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, target_lang: sel.value })
+          });
+          modalBg.style.display = "none";
+          loadState();
+        };
+        modalBody.append(p, sel, saveBtn);
       }
       const closeBtn = document.createElement("button");
       closeBtn.className = "btn";

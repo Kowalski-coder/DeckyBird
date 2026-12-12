@@ -105,6 +105,9 @@ fi
 if [ -f "$ROOT_DIR/modules/decky-bridge/decky_page_script.js" ]; then
     cp -f "$ROOT_DIR/modules/decky-bridge/decky_page_script.js" "$APPDIR/usr/share/deckybird/decky_page_script.js"
 fi
+if [ -f "$ROOT_DIR/modules/decky-bridge/brave_translate.js" ]; then
+    cp -f "$ROOT_DIR/modules/decky-bridge/brave_translate.js" "$APPDIR/usr/share/deckybird/brave_translate.js"
+fi
 
 if [ -d "$ROOT_DIR/modules/webapps" ]; then
     mkdir -p "$APPDIR/usr/share/deckybird/webapps"

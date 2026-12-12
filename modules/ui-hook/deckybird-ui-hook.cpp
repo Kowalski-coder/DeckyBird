@@ -5,6 +5,9 @@
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QFileInfo>
+#include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QGuiApplication>
 #include <QLineEdit>
 #include <QMainWindow>
@@ -30,6 +33,8 @@
 #include <fcntl.h>
 #include <string>
 #include <unistd.h>
+#include <arpa/inet.h>
+#include <sys/socket.h>
 
 static bool is_webapp_mode() {
     static int cached = -1;
@@ -597,6 +602,78 @@ static void inject_ladybird_menu_actions(QMenu* menu) {
     }
 }
 
+static bool is_google_translate_enabled() {
+    QString state_path = QDir::homePath() + QStringLiteral("/.local/share/deckybird/extensions_state.json");
+    QFile f(state_path);
+    if (!f.open(QIODevice::ReadOnly)) return true;
+    QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    if (!doc.isObject()) return true;
+    QJsonObject builtins = doc.object().value(QStringLiteral("builtins")).toObject();
+    if (!builtins.contains(QStringLiteral("google-translate"))) return true;
+    return builtins.value(QStringLiteral("google-translate")).toObject().value(QStringLiteral("enabled")).toBool(true);
+}
+
+static bool is_page_context_menu(QMenu* menu) {
+    if (!menu || menu->objectName() == QStringLiteral("LadybirdMenu")) return false;
+    for (QAction* act : menu->actions()) {
+        if (!act) continue;
+        QString t = act->text().remove(QLatin1Char('&')).trimmed();
+        if (t == QStringLiteral("View Page Source") ||
+            t == QStringLiteral("Исходный код страницы") ||
+            t == QStringLiteral("Inspect") ||
+            t == QStringLiteral("Инструменты разработчика") ||
+            t == QStringLiteral("Inspect Element") ||
+            t == QStringLiteral("Исследовать элемент") ||
+            t == QStringLiteral("Open Link in New Tab") ||
+            t == QStringLiteral("Открыть ссылку в новой вкладке")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void trigger_in_place_translate(const QString& cur_url) {
+    QJsonObject obj;
+    obj.insert(QStringLiteral("url"), cur_url);
+    QByteArray body = QJsonDocument(obj).toJson(QJsonDocument::Compact);
+
+    int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return;
+    struct sockaddr_in addr {};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(8406);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (::connect(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) == 0) {
+        QByteArray req = "POST /api/ext/translate_trigger HTTP/1.1\r\n"
+                         "Host: 127.0.0.1:8406\r\n"
+                         "Content-Type: application/json\r\n"
+                         "Content-Length: " + QByteArray::number(body.size()) + "\r\n"
+                         "Connection: close\r\n\r\n" + body;
+        ::send(fd, req.constData(), static_cast<size_t>(req.size()), 0);
+    }
+    ::close(fd);
+}
+
+static void inject_page_context_menu_actions(QMenu* menu) {
+    if (!is_page_context_menu(menu)) return;
+    if (menu->property("deckybird_page_ctx_injected").toBool()) return;
+    menu->setProperty("deckybird_page_ctx_injected", true);
+
+    QString cur_url, cur_title;
+    extract_current_page_info(menu->parentWidget(), cur_url, cur_title);
+    if (is_internal_browser_url(cur_url) || cur_url.isEmpty()) return;
+
+    auto* sep = new QAction(menu);
+    sep->setSeparator(true);
+    auto* act_translate = new QAction(QStringLiteral("Translate"), menu);
+    QObject::connect(act_translate, &QAction::triggered, menu, [cur_url]() {
+        trigger_in_place_translate(cur_url);
+    });
+
+    menu->addAction(sep);
+    menu->addAction(act_translate);
+}
+
 static void ensure_deckybird_desktop_file_name() {
     static bool done = false;
     if (done) return;
@@ -680,6 +757,7 @@ void _ZN5QMenu5popupERK6QPointP7QAction(void* self, const QPoint& p, void* atAct
         QMenu* m = reinterpret_cast<QMenu*>(self);
         hide_update_actions(m);
         inject_ladybird_menu_actions(m);
+        inject_page_context_menu_actions(m);
     }
     orig(self, p, atAction);
 }
@@ -692,6 +770,7 @@ QAction* _ZN5QMenu4execERK6QPointP7QAction(void* self, const QPoint& p, void* ac
         QMenu* m = reinterpret_cast<QMenu*>(self);
         hide_update_actions(m);
         inject_ladybird_menu_actions(m);
+        inject_page_context_menu_actions(m);
     }
     return orig(self, p, action);
 }
