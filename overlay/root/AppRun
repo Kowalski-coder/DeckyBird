@@ -309,9 +309,12 @@ if [ -x "${CURRENTDIR}/usr/bin/deckybird-torrent-service" ]; then
     cp -f "${CURRENTDIR}/usr/bin/deckybird-torrent-service" "${HOME}/.local/bin/deckybird-torrent-service"
     chmod +x "${HOME}/.local/bin/deckybird-torrent-service"
 
+    TORRENT_STARTED=0
     if command -v systemctl >/dev/null 2>&1; then
         # Avoid port 8404 conflict if deckywolf-torrent.service is already running
-        if ! systemctl --user is-active --quiet deckywolf-torrent.service 2>/dev/null; then
+        if systemctl --user is-active --quiet deckywolf-torrent.service 2>/dev/null; then
+            TORRENT_STARTED=1
+        else
             mkdir -p "${HOME}/.config/systemd/user"
             cat << 'EOF' > "${HOME}/.config/systemd/user/deckybird-torrent.service"
 [Unit]
@@ -328,11 +331,17 @@ RestartSec=2
 WantedBy=default.target
 EOF
             systemctl --user daemon-reload 2>/dev/null || true
-            systemctl --user enable --now deckybird-torrent.service 2>/dev/null || true
-            if [ "$NEED_TORRENT_RESTART" = "1" ]; then
-                systemctl --user restart deckybird-torrent.service 2>/dev/null || true
+            if systemctl --user enable --now deckybird-torrent.service 2>/dev/null; then
+                TORRENT_STARTED=1
+                if [ "$NEED_TORRENT_RESTART" = "1" ]; then
+                    systemctl --user restart deckybird-torrent.service 2>/dev/null || true
+                fi
             fi
         fi
+    fi
+    # Fallback for non-systemd distros (e.g. ALT Linux SysVinit / no user bus)
+    if [ "$TORRENT_STARTED" = "0" ] && ! pgrep -f "decky.*-torrent-service" >/dev/null 2>&1; then
+        "${HOME}/.local/bin/deckybird-torrent-service" >/dev/null 2>&1 &
     fi
 fi
 

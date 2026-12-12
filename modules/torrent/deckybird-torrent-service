@@ -481,8 +481,6 @@ def _ensure_transmission_running():
             "rpc-whitelist": "127.0.0.1,::1",
             "rpc-whitelist-enabled": True,
             "rpc-authentication-required": False,
-            "download-dir": downloads,
-            "watch-dir": watch,
             "watch-dir-enabled": True,
             "start-added-torrents": True,
             "rename-partial-files": True,
@@ -498,6 +496,8 @@ def _ensure_transmission_running():
             "port-forwarding-enabled": True,
             "utp-enabled": True,
         })
+        cfg.setdefault("download-dir", downloads)
+        cfg.setdefault("watch-dir", watch)
         cfg.setdefault("peer-port", 51413)
         cfg.setdefault("cache-size-mb", 32)
         cfg.setdefault("encryption", 1)
@@ -506,8 +506,18 @@ def _ensure_transmission_running():
             json.dump(cfg, f, indent=4, sort_keys=True, ensure_ascii=False)
 
         tx_bin = os.path.join(pfx, "bin", "transmission-daemon")
-        if not os.path.isfile(tx_bin):
-            tx_bin = shutil.which("transmission-daemon") or tx_bin
+        tx_env = os.environ.copy()
+        tx_env["LD_LIBRARY_PATH"] = f"{pfx}/lib" + (f":{tx_env['LD_LIBRARY_PATH']}" if tx_env.get("LD_LIBRARY_PATH") else "")
+        use_bundled = False
+        if os.path.isfile(tx_bin):
+            chk = subprocess.run([tx_bin, "--version"], env=tx_env, capture_output=True)
+            if chk.returncode == 0:
+                use_bundled = True
+        if not use_bundled:
+            sys_tx = shutil.which("transmission-daemon")
+            if sys_tx:
+                tx_bin = sys_tx
+                tx_env = os.environ.copy()
 
         unit_content = f"""[Unit]
 Description=Transmission BitTorrent Daemon (TorrentWolf)
@@ -518,7 +528,7 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-Environment=LD_LIBRARY_PATH={pfx}/lib
+{"Environment=LD_LIBRARY_PATH=" + pfx + "/lib" if use_bundled else ""}
 ExecStart={tx_bin} --foreground --config-dir {cfgdir}
 Restart=on-failure
 RestartSec=3
@@ -529,11 +539,30 @@ WantedBy=default.target
         with open(unit_file, "w") as f:
             f.write(unit_content)
 
-        subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
-        subprocess.run(["systemctl", "--user", "reset-failed", "transmission-daemon"], capture_output=True)
-        subprocess.run(["systemctl", "--user", "enable", "--now", "transmission-daemon"], capture_output=True)
+        started_via_systemd = False
+        if shutil.which("systemctl"):
+            subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
+            subprocess.run(["systemctl", "--user", "reset-failed", "transmission-daemon"], capture_output=True)
+            res = subprocess.run(["systemctl", "--user", "enable", "--now", "transmission-daemon"], capture_output=True)
+            if res.returncode == 0:
+                started_via_systemd = True
+
+        if not started_via_systemd and os.path.isfile(tx_bin):
+            # Fallback for non-systemd distros (e.g. ALT Linux SysVinit / no user bus)
+            chk_run = subprocess.run(["pgrep", "-f", "transmission-daemon"], capture_output=True)
+            if chk_run.returncode != 0:
+                subprocess.Popen(
+                    [tx_bin, "--config-dir", cfgdir],
+                    env=tx_env,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
     except Exception as e:
         print(f"[Transmission] Setup error: {e}", file=sys.stderr)
+
+_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 
 def transmission_rpc_request(payload_bytes, max_attempts=3):
     global _tx_session_id
@@ -544,7 +573,7 @@ def transmission_rpc_request(payload_bytes, max_attempts=3):
             headers["X-Transmission-Session-Id"] = _tx_session_id
         req = urllib.request.Request(TRANSMISSION_RPC_URL, data=payload_bytes, headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with _DIRECT_OPENER.open(req, timeout=15) as resp:
                 data = json.loads(resp.read().decode())
                 return {"ok": True, "data": data}
         except urllib.error.HTTPError as e:
@@ -654,9 +683,9 @@ class TorrentServiceHandler(BaseHTTPRequestHandler):
                         pass
             plugin_update_available = bool(legacy_dir or (bird_dir and installed_ver != target_ver))
 
-            # Check transmission
+            # Check transmission (allow 2 attempts so initial 409 session-id handshake succeeds)
             daemon_running = False
-            tx_res = transmission_rpc_request(b'{"method":"session-get"}', max_attempts=1)
+            tx_res = transmission_rpc_request(b'{"method":"session-get"}', max_attempts=2)
             if tx_res.get("ok"):
                 daemon_running = True
 
