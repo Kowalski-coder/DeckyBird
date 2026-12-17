@@ -623,6 +623,20 @@
             width: 28px;
             height: 22px;
         }
+        .glyph-l5 {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 4px;
+            background: #f1f5f9;
+            color: #0e141b;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            line-height: 1;
+        }
         .kbd-key {
             display: inline-flex;
             align-items: center;
@@ -796,7 +810,7 @@
             <!-- Action buttons above hints -->
             <nav class="bottom-nav" id="bottomNav">
                 <a class="nav-pill" id="btnWebApps" href="http://127.0.0.1:8406/webapps" data-desc="Установка и запуск сайтов как отдельных приложений в Steam">Веб-приложения</a>
-                <a class="nav-pill" href="http://127.0.0.1:8406/extensions" data-desc="Блокировщики рекламы, переводчик видео VOT и пользовательские скрипты">Расширения</a>
+                <a class="nav-pill" href="about:extensions" data-desc="Блокировщики рекламы, переводчик видео VOT и пользовательские скрипты">Расширения</a>
                 <button type="button" class="nav-pill" id="mincifryToggle" data-desc="Корневые сертификаты Минцифры для российских сайтов">
                     <span class="status-dot" id="mincifryDot"></span>
                     <span id="mincifryLabel">Минцифры: ВКЛ</span>
@@ -816,6 +830,18 @@
                     <img class="glyph-img wide" src="resource://ladybird/about-pages/icons/glyphs/sd_l1_md.png" alt="L1" />
                     <img class="glyph-img wide" src="resource://ladybird/about-pages/icons/glyphs/sd_r1_md.png" alt="R1" />
                     <span>Вкладки</span>
+                </span>
+                <span class="hint">
+                    <span class="glyph-l5">L5</span>
+                    <span>+</span>
+                    <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_button_y_md.png" alt="Y" />
+                    <span>Новая вкладка</span>
+                </span>
+                <span class="hint">
+                    <span class="glyph-l5">L5</span>
+                    <span>+</span>
+                    <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_button_b_md.png" alt="B" />
+                    <span>Закрыть вкладку</span>
                 </span>
                 <span class="hint hidden" id="hintDelete">
                     <img class="glyph-img" src="resource://ladybird/about-pages/icons/glyphs/shared_button_y_md.png" alt="Y" />

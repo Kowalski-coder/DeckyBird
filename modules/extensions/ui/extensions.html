@@ -1,623 +1,915 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Расширения DeckyBird</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body {
-      min-height: 100vh;
-      background: radial-gradient(circle at top center, #1b2838 0%, #0f141c 70%);
-      color: #e5e7eb;
-      padding: 28px 20px;
-      display: flex;
-      justify-content: center;
-    }
-    .wrap { width: 100%; max-width: 880px; display: flex; flex-direction: column; gap: 18px; }
-    .topbar {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-      background: #161920; border: 1px solid #282f3d; border-radius: 16px; padding: 18px 20px;
-    }
-    .title-group h1 { font-size: 20px; font-weight: 700; color: #f9fafb; }
-    .title-group p { font-size: 12px; color: #94a3b8; margin-top: 3px; }
-    .tabs {
-      display: flex; gap: 8px; background: #161920; padding: 6px; border-radius: 12px; border: 1px solid #282f3d;
-    }
-    .tab-btn {
-      flex: 1; background: transparent; border: none; color: #94a3b8; padding: 10px 14px;
-      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s;
-    }
-    .tab-btn.active { background: #00acff; color: #fff; }
-    .toggle {
-      position: relative; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; font-weight: 600;
-    }
-    .toggle input { display: none; }
-    .slider {
-      width: 44px; height: 24px; background: #334155; border-radius: 999px; position: relative; transition: 0.2s;
-    }
-    .slider::after {
-      content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
-      background: #fff; border-radius: 50%; transition: 0.2s;
-    }
-    .toggle input:checked + .slider { background: #00acff; }
-    .toggle input:checked + .slider::after { transform: translateX(20px); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
-    .ext-card {
-      background: #161920; border: 1px solid #282f3d; border-radius: 14px; padding: 16px;
-      display: flex; flex-direction: column; gap: 10px;
-    }
-    .ext-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .ext-name { font-size: 15px; font-weight: 700; color: #f9fafb; }
-    .ext-meta { font-size: 11px; color: #00acff; margin-top: 2px; }
-    .ext-desc { font-size: 12px; color: #9ca3af; line-height: 1.4; }
-    .ext-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid #232936; flex-wrap: wrap; }
-    .stat-badge { font-size: 11px; color: #93c5fd; background: rgba(0, 172, 255, 0.1); padding: 4px 9px; border-radius: 999px; }
-    .btn {
-      border: none; border-radius: 8px; padding: 8px 13px; font-size: 12px; font-weight: 600; cursor: pointer;
-      background: #283142; color: #e5e7eb; transition: 0.15s;
-    }
-    .btn:hover { background: #333e54; }
-    .btn-primary { background: linear-gradient(135deg, #00acff 0%, #0077cc 100%); color: #fff; }
-    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .us-toolbar {
-      background: #161920; border: 1px solid #282f3d; border-radius: 14px; padding: 16px;
-      display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px;
-    }
-    .us-top-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-    .us-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .install-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .install-row input[type="text"] {
-      flex: 1; min-width: 240px; background: #202633; border: 1px solid #333d4f; border-radius: 8px;
-      padding: 9px 12px; color: #f3f4f6; font-size: 13px; outline: none;
-    }
-    .install-row input[type="text"]:focus { border-color: #00acff; }
-    .status-msg { font-size: 12px; color: #93c5fd; display: none; }
-    .status-msg.err { color: #fca5a5; }
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50;
-    }
-    .modal {
-      width: 100%; max-width: 520px; background: #161920; border: 1px solid #333d4f; border-radius: 14px; padding: 20px;
-      display: flex; flex-direction: column; gap: 14px; max-height: 88vh; overflow-y: auto;
-    }
-    .modal.wide { max-width: 720px; }
-    .modal h2 { font-size: 16px; color: #f9fafb; }
-    textarea {
-      width: 100%; min-height: 220px; background: #202633; border: 1px solid #333d4f; border-radius: 8px;
-      padding: 10px; color: #f3f4f6; font-family: monospace; font-size: 12px; resize: vertical;
-    }
-    .pb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #232936; font-size: 12px; }
-    .pb-row select { background: #202633; color: #e5e7eb; border: 1px solid #333d4f; border-radius: 6px; padding: 4px 8px; }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="topbar">
-      <div class="title-group">
-        <h1>Расширения DeckyBird</h1>
-        <p>Встроенные модули приватности, перевод видео и менеджер пользовательских скриптов</p>
-      </div>
-    </div>
-
-    <div class="tabs">
-      <button class="tab-btn active" id="tab-builtins">Встроенные расширения</button>
-      <button class="tab-btn" id="tab-scripts">Пользовательские скрипты (бета)</button>
-    </div>
-
-    <div id="section-builtins">
-      <div class="grid" id="builtins-grid"></div>
-    </div>
-
-    <div id="section-scripts" style="display:none;">
-      <div class="us-toolbar">
-        <div class="us-top-row">
-          <label class="toggle">
-            <input type="checkbox" id="autoupdate-toggle">
-            <span class="slider"></span>
-            <span>Автообновление скриптов</span>
-          </label>
-          <div class="us-actions">
-            <button class="btn" id="btn-check-updates">Проверить обновления</button>
-            <button class="btn btn-primary" id="btn-new-script">+ Новый скрипт</button>
-          </div>
-        </div>
-        <div class="install-row">
-          <input type="text" id="script-url" placeholder="Вставьте прямую ссылку на .user.js (GitHub, GreasyFork и т.д.)...">
-          <button class="btn btn-primary" id="btn-install-url">Установить</button>
-          <button class="btn" id="btn-upload-file">Загрузить .user.js</button>
-          <input type="file" id="file-upload" accept=".js" style="display:none">
-        </div>
-        <div class="status-msg" id="us-status"></div>
-      </div>
-      <div class="grid" id="scripts-grid"></div>
-    </div>
-  </div>
-
-  <div class="modal-bg" id="modal-bg">
-    <div class="modal" id="modal-body"></div>
-  </div>
-
-  <script>
-    const builtinsGrid = document.getElementById("builtins-grid");
-    const scriptsGrid = document.getElementById("scripts-grid");
-    const tabBuiltins = document.getElementById("tab-builtins");
-    const tabScripts = document.getElementById("tab-scripts");
-    const sectionBuiltins = document.getElementById("section-builtins");
-    const sectionScripts = document.getElementById("section-scripts");
-    const autoupdateToggle = document.getElementById("autoupdate-toggle");
-    const btnCheckUpdates = document.getElementById("btn-check-updates");
-    const btnNewScript = document.getElementById("btn-new-script");
-    const scriptUrlInput = document.getElementById("script-url");
-    const btnInstallUrl = document.getElementById("btn-install-url");
-    const btnUploadFile = document.getElementById("btn-upload-file");
-    const fileUpload = document.getElementById("file-upload");
-    const usStatus = document.getElementById("us-status");
-    const modalBg = document.getElementById("modal-bg");
-    const modalBody = document.getElementById("modal-body");
-
-    let i18nDict = {};
-    function tr(s) {
-      return (i18nDict && i18nDict[s]) ? i18nDict[s] : s;
-    }
-    function applyPageI18n() {
-      if (document.title && i18nDict[document.title]) document.title = i18nDict[document.title];
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      let n;
-      while ((n = walker.nextNode())) {
-        const p = n.parentElement;
-        if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
-        const t = n.nodeValue.trim();
-        if (t && i18nDict[t]) n.nodeValue = n.nodeValue.replace(t, i18nDict[t]);
-      }
-      document.querySelectorAll("[placeholder]").forEach(el => {
-        const ph = el.getAttribute("placeholder");
-        if (ph && i18nDict[ph]) el.setAttribute("placeholder", i18nDict[ph]);
-      });
-      document.querySelectorAll("[title]").forEach(el => {
-        const t = el.getAttribute("title");
-        if (t && i18nDict[t]) el.setAttribute("title", i18nDict[t]);
-      });
-    }
-    const i18nReady = fetch("/api/i18n/dict")
-      .then(r => r.json())
-      .then(d => {
-        if (d && d.ok && d.dict) {
-          i18nDict = d.dict;
-          applyPageI18n();
-        }
-      })
-      .catch(() => {});
-
-    let currentState = null;
-
-    function switchTab(tab) {
-      tabBuiltins.classList.toggle("active", tab === "builtins");
-      tabScripts.classList.toggle("active", tab === "scripts");
-      sectionBuiltins.style.display = tab === "builtins" ? "block" : "none";
-      sectionScripts.style.display = tab === "scripts" ? "block" : "none";
-    }
-    tabBuiltins.onclick = () => switchTab("builtins");
-    tabScripts.onclick = () => switchTab("scripts");
-
-    function showStatus(msg, isErr = false) {
-      usStatus.textContent = msg;
-      usStatus.classList.toggle("err", isErr);
-      usStatus.style.display = "block";
-    }
-
-    async function loadState() {
-      await i18nReady;
-      const res = await fetch("/api/ext/state");
-      currentState = await res.json();
-      autoupdateToggle.checked = currentState.autoupdate_enabled !== false;
-      render();
-    }
-
-    autoupdateToggle.addEventListener("change", async () => {
-      await fetch("/api/ext/autoupdate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: autoupdateToggle.checked })
-      });
-      loadState();
-    });
-
-    function formatDate(ts) {
-      if (!ts) return tr("не проверялось");
-      return new Date(ts * 1000).toLocaleString(undefined, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    }
-
-    function render() {
-      builtinsGrid.innerHTML = "";
-      const bOrder = ["vot", "deckyshield"];
-      for (const id of bOrder) {
-        const ext = currentState.builtins[id];
-        if (!ext) continue;
-        let stat = tr("Готов к работе");
-        if (id === "deckyshield") {
-          stat = `${tr("Заблокировано: {n}").replace("{n}", ext.blocked_count || 0)} • ${tr("Кэш: {n}").replace("{n}", ext.hits || 0)} • ${tr("Трекеров: {t}").replace("{t}", Object.keys(ext.domains || {}).length)}`;
-        }
-        if (id === "vot") stat = tr("Видео-перевод активен");
-
-        const card = document.createElement("div");
-        card.className = "ext-card";
-        card.innerHTML = `
-          <div class="ext-head">
-            <div>
-              <div class="ext-name">${ext.name}</div>
-              <div class="ext-meta">${tr("Встроенное • v{v}").replace("{v}", ext.version)}</div>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" ${ext.enabled ? "checked" : ""}>
-              <span class="slider"></span>
-            </label>
-          </div>
-          <div class="ext-desc">${tr(ext.description)}</div>
-          <div class="ext-foot">
-            <span class="stat-badge">${stat}</span>
-            ${id === "deckyshield" ? `<button class="btn btn-cfg">${tr("Настройки")}</button>` : ""}
-          </div>
-        `;
-        card.querySelector("input").addEventListener("change", async (e) => {
-          await fetch("/api/ext/toggle", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id, enabled: e.target.checked })
-          });
-          loadState();
-        });
-        const cfgBtn = card.querySelector(".btn-cfg");
-        if (cfgBtn) cfgBtn.addEventListener("click", () => openBuiltinSettings(id, ext));
-        builtinsGrid.appendChild(card);
-      }
-
-      scriptsGrid.innerHTML = "";
-      const scripts = Object.values(currentState.custom || {}).filter(s => s.kind === "userscript");
-      if (!scripts.length) {
-        scriptsGrid.innerHTML = `<div style="color:#94a3b8;font-size:12px;">${tr("Пользовательские скрипты не добавлены.")}</div>`;
-        return;
-      }
-      for (const sc of scripts) {
-        const card = document.createElement("div");
-        card.className = "ext-card";
-        const hasUpdateUrl = !!(sc.update_url || sc.download_url || sc.source_url);
-        card.innerHTML = `
-          <div class="ext-head">
-            <div>
-              <div class="ext-name"></div>
-              <div class="ext-meta">v${sc.version}${sc.author ? " • " + sc.author : ""} • ${tr("проверка: {d}").replace("{d}", formatDate(sc.last_checked))}</div>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" ${sc.enabled ? "checked" : ""}>
-              <span class="slider"></span>
-            </label>
-          </div>
-          <div class="ext-desc"></div>
-          <div class="ext-foot">
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-edit">${tr("Редактировать")}</button>
-              ${hasUpdateUrl ? `<button class="btn btn-upd">${tr("Обновить")}</button>` : ""}
-            </div>
-            <button class="btn btn-danger">${tr("Удалить")}</button>
-          </div>
-        `;
-        card.querySelector(".ext-name").textContent = sc.name;
-        card.querySelector(".ext-desc").textContent = sc.description || tr("Пользовательский скрипт");
-        card.querySelector("input").addEventListener("change", async (e) => {
-          await fetch("/api/ext/toggle", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: sc.id, enabled: e.target.checked })
-          });
-          loadState();
-        });
-        card.querySelector(".btn-edit").onclick = async () => {
-          const r = await fetch(`/ext-res/${encodeURIComponent(sc.id)}/${sc.userscript_file || "script.user.js"}`);
-          const code = await r.text();
-          openScriptEditor(sc.id, code, sc.source_url || "");
-        };
-        const updBtn = card.querySelector(".btn-upd");
-        if (updBtn) {
-          updBtn.onclick = async () => {
-            showStatus(tr("Проверка обновления: {name}...").replace("{name}", sc.name));
-            const res = await fetch("/api/ext/check-updates", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ id: sc.id })
-            });
-            const d = await res.json();
-            if (d.updated && d.updated.length) {
-              showStatus(tr("Обновлено до v{v}").replace("{v}", d.updated[0].version));
-            } else {
-              showStatus(tr("Скрипт «{name}» уже актуален").replace("{name}", sc.name));
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="color-scheme" content="light dark" />
+        <title>Extensions</title>
+        <link rel="icon" type="image/svg+xml" href="resource://icons/16x16/page-extensions.svg" />
+        <link rel="stylesheet" type="text/css" href="resource://ladybird/ladybird.css" />
+        <link rel="stylesheet" type="text/css" href="resource://ladybird/about-pages/webui.css" />
+        <style>
+            .tabs {
+                display: flex;
+                gap: 6px;
+                margin-bottom: 18px;
+                padding: 4px;
+                background-color: var(--card-background-color);
+                border: 1px solid var(--border-color);
+                border-radius: var(--card-radius);
             }
-            loadState();
-          };
-        }
-        card.querySelector(".btn-danger").onclick = async () => {
-          await fetch("/api/ext/remove", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: sc.id })
-          });
-          loadState();
-        };
-        scriptsGrid.appendChild(card);
-      }
-    }
 
-    function openScriptEditor(scriptId, initialCode, sourceUrl = "") {
-      modalBody.className = "modal wide";
-      modalBody.innerHTML = "";
-      const h = document.createElement("h2");
-      h.textContent = scriptId ? tr("Редактировать скрипт") : tr("Новый пользовательский скрипт");
-      const ta = document.createElement("textarea");
-      ta.value = initialCode || `// ==UserScript==\n// @name         My Script\n// @version      1.0\n// @description  Script description\n// @match        *://*/*\n// @run-at       document-end\n// ==/UserScript==\n\n(() => {\n  console.log("DeckyBird userscript active");\n})();\n`;
-      const row = document.createElement("div");
-      row.style.cssText = "display:flex;gap:8px;justify-content:flex-end;";
-      const saveBtn = document.createElement("button");
-      saveBtn.className = "btn btn-primary";
-      saveBtn.textContent = tr("Сохранить");
-      saveBtn.onclick = async () => {
-        const res = await fetch("/api/ext/save-script", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: scriptId || "", code: ta.value, source_url: sourceUrl })
-        });
-        const d = await res.json();
-        if (d.ok) {
-          modalBg.style.display = "none";
-          showStatus(tr("Сохранено: {name}").replace("{name}", d.extension.name));
-          loadState();
-        } else {
-          alert(d.error || tr("Ошибка сохранения"));
-        }
-      };
-      const cancelBtn = document.createElement("button");
-      cancelBtn.className = "btn";
-      cancelBtn.textContent = tr("Отмена");
-      cancelBtn.onclick = () => { modalBg.style.display = "none"; };
-      row.append(cancelBtn, saveBtn);
-      modalBody.append(h, ta, row);
-      modalBg.style.display = "flex";
-    }
+            .tab-btn {
+                flex: 1;
+                padding: 8px 14px;
+                border: none;
+                border-radius: 8px;
+                background: transparent;
+                color: var(--secondary-text-color);
+                font-size: 13px;
+                font-weight: 500;
+                cursor: pointer;
+            }
 
-    btnNewScript.onclick = () => openScriptEditor("", "");
+            .tab-btn:hover {
+                background-color: var(--control);
+                color: inherit;
+            }
 
-    btnCheckUpdates.onclick = async () => {
-      showStatus(tr("Проверка обновлений всех скриптов..."));
-      const res = await fetch("/api/ext/check-updates", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({})
-      });
-      const d = await res.json();
-      if (d.updated && d.updated.length) {
-        showStatus(tr("Обновлено скриптов: {n}").replace("{n}", d.updated.length));
-      } else {
-        showStatus(tr("Проверено: {n}. Новых версий нет.").replace("{n}", d.checked || 0));
-      }
-      loadState();
-    };
+            .tab-btn.active {
+                background-color: var(--accent-color, #0077cc);
+                color: #fff;
+            }
 
-    btnInstallUrl.onclick = async () => {
-      const val = scriptUrlInput.value.trim();
-      if (!val) return;
-      showStatus(tr("Загрузка скрипта..."));
-      btnInstallUrl.disabled = true;
-      try {
-        const res = await fetch("/api/ext/install-url", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: val })
-        });
-        const d = await res.json();
-        if (d.ok) {
-          showStatus(tr("Установлено: {name} (v{v})").replace("{name}", d.extension.name).replace("{v}", d.extension.version));
-          scriptUrlInput.value = "";
-          loadState();
-        } else {
-          showStatus(d.error || tr("Ошибка загрузки"), true);
-        }
-      } catch (e) {
-        showStatus(tr("Ошибка: ") + e.message, true);
-      } finally {
-        btnInstallUrl.disabled = false;
-      }
-    };
+            .extension {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 12px 16px;
+            }
 
-    btnUploadFile.onclick = () => fileUpload.click();
-    fileUpload.onchange = (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const b64 = ev.target.result.split(",")[1];
-        const res = await fetch("/api/ext/install-file", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ filename: f.name, data_b64: b64 })
-        });
-        const d = await res.json();
-        if (d.ok) {
-          showStatus(tr("Установлено: {name}").replace("{name}", d.extension.name));
-          loadState();
-        } else {
-          showStatus(d.error || tr("Ошибка установки"), true);
-        }
-      };
-      reader.readAsDataURL(f);
-    };
+            .extension + .extension {
+                border-top: 1px solid var(--border-color);
+            }
 
-    function openBuiltinSettings(id, ext) {
-      modalBody.className = "modal";
-      modalBody.innerHTML = "";
-      const title = document.createElement("h2");
-      title.textContent = tr("Настройки: {name}").replace("{name}", ext.name);
-      modalBody.appendChild(title);
+            .extension-text {
+                flex: 1;
+                min-width: 0;
+            }
 
-      if (id === "deckyshield") {
-        const moduleState = {
-          adblock_enabled: ext.adblock_enabled !== false,
-          tracker_enabled: ext.tracker_enabled !== false,
-          cdn_cache_enabled: ext.cdn_cache_enabled !== false,
-          fingerprint_enabled: ext.fingerprint_enabled !== false,
-        };
-        const moduleLabels = {
-          adblock_enabled: tr("Блокировка рекламы (AdBlock)"),
-          tracker_enabled: tr("Защита от трекеров и cookies"),
-          cdn_cache_enabled: tr("Локальный кэш CDN-библиотек"),
-          fingerprint_enabled: tr("Анти-фингерпринтинг (GhostPrint)"),
-        };
-        for (const [k, label] of Object.entries(moduleLabels)) {
-          const row = document.createElement("label");
-          row.className = "pb-row";
-          row.innerHTML = `<span>${label}</span><input type="checkbox" ${moduleState[k] ? "checked" : ""}>`;
-          row.querySelector("input").onchange = (e) => { moduleState[k] = e.target.checked; };
-          modalBody.appendChild(row);
-        }
+            .extension-name {
+                font-weight: 500;
+                overflow-wrap: anywhere;
+            }
 
-        const cfg = Object.assign({}, ext.config || {});
-        const fpLabels = {
-          canvas: tr("Подмена Canvas 2D"),
-          webgl: tr("Подмена WebGL (Vendor / Renderer)"),
-          audio: tr("Шум AudioContext"),
-          navigator: tr("Нормализация Navigator (CPU/RAM)"),
-          webrtc: tr("Защита WebRTC от утечки IP"),
-        };
-        for (const [k, label] of Object.entries(fpLabels)) {
-          const row = document.createElement("label");
-          row.className = "pb-row";
-          row.innerHTML = `<span>${label}</span><input type="checkbox" ${cfg[k] ? "checked" : ""}>`;
-          row.querySelector("input").onchange = (e) => { cfg[k] = e.target.checked; };
-          modalBody.appendChild(row);
-        }
+            .extension-detail {
+                margin-top: 2px;
+                font-size: 12px;
+                color: var(--secondary-text-color);
+                overflow-wrap: anywhere;
+            }
 
-        const p = document.createElement("p");
-        p.style.cssText = "font-size:12px;color:#94a3b8;margin-top:8px;";
-        p.textContent = tr("Дополнительные домены для блокировки (по одному на строку):");
-        const ta = document.createElement("textarea");
-        ta.style.minHeight = "100px";
-        ta.value = (ext.custom_rules || []).join("\n");
+            .extension-badge {
+                display: inline-block;
+                margin-left: 6px;
+                padding: 1px 6px;
+                font-size: 11px;
+                font-weight: 500;
+                border-radius: 999px;
+                background-color: var(--control);
+                color: var(--secondary-text-color);
+                vertical-align: middle;
+            }
 
-        const saveBtn = document.createElement("button");
-        saveBtn.className = "btn btn-primary";
-        saveBtn.textContent = tr("Сохранить");
-        saveBtn.onclick = async () => {
-          await fetch("/api/ext/config", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              id,
-              ...moduleState,
-              config: cfg,
-              custom_rules: ta.value.split("\n"),
-            })
-          });
-          modalBg.style.display = "none";
-          loadState();
-        };
-        modalBody.append(p, ta, saveBtn);
+            #empty,
+            #scripts-empty {
+                padding: 16px;
+                color: var(--secondary-text-color);
+            }
 
-        const domains = ext.domains || {};
-        const entries = Object.entries(domains);
-        if (entries.length) {
-          const tp = document.createElement("p");
-          tp.style.cssText = "font-size:12px;color:#94a3b8;margin-top:10px;";
-          tp.textContent = tr("Обнаруженные трекеры:");
-          modalBody.appendChild(tp);
-          for (const [dom, act] of entries) {
-            const row = document.createElement("div");
-            row.className = "pb-row";
-            row.innerHTML = `<span>${dom}</span><select>
-              <option value="block" ${act === "block" ? "selected" : ""}>${tr("Блокировать")}</option>
-              <option value="cookieblock" ${act === "cookieblock" ? "selected" : ""}>${tr("Блок cookies")}</option>
-              <option value="allow" ${act === "allow" ? "selected" : ""}>${tr("Разрешить")}</option>
-            </select>`;
-            row.querySelector("select").onchange = async (e) => {
-              await fetch("/api/ext/config", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id, domain: dom, action: e.target.value })
-              });
-              loadState();
-            };
-            modalBody.appendChild(row);
-          }
-        }
-      } else if (id === "google-translate") {
-        const p = document.createElement("p");
-        p.style.cssText = "font-size:12px;color:#94a3b8;";
-        p.textContent = tr("Язык, на который будут переводиться страницы (исходный определяется автоматически):");
-        const sel = document.createElement("select");
-        sel.style.cssText = "width:100%;padding:8px 10px;border-radius:8px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;margin:8px 0;";
-        const langs = [
-          ["auto", tr("Язык системы / браузера (по умолчанию)")],
-          ["ru", "Русский (ru)"],
-          ["en", "English (en)"],
-          ["uk", "Українська (uk)"],
-          ["be", "Беларуская (be)"],
-          ["de", "Deutsch (de)"],
-          ["fr", "Français (fr)"],
-          ["es", "Español (es)"],
-          ["it", "Italiano (it)"],
-          ["pt", "Português (pt)"],
-          ["pl", "Polski (pl)"],
-          ["tr", "Türkçe (tr)"],
-          ["ja", "日本語 (ja)"],
-          ["ko", "한국어 (ko)"],
-          ["zh-CN", "简体中文 (zh-CN)"],
-          ["zh-TW", "繁體中文 (zh-TW)"],
-          ["cs", "Čeština (cs)"],
-          ["nl", "Nederlands (nl)"],
-          ["sv", "Svenska (sv)"],
-          ["da", "Dansk (da)"],
-          ["fi", "Suomi (fi)"],
-          ["no", "Norsk (no)"],
-          ["hu", "Magyar (hu)"],
-          ["ro", "Română (ro)"],
-          ["bg", "Български (bg)"],
-          ["el", "Ελληνικά (el)"],
-          ["th", "ไทย (th)"],
-          ["vi", "Tiếng Việt (vi)"],
-          ["id", "Bahasa Indonesia (id)"],
-        ];
-        const cur = ext.target_lang || "auto";
-        for (const [code, label] of langs) {
-          const opt = document.createElement("option");
-          opt.value = code;
-          opt.textContent = label;
-          if (code === cur) opt.selected = true;
-          sel.appendChild(opt);
-        }
-        const saveBtn = document.createElement("button");
-        saveBtn.className = "btn btn-primary";
-        saveBtn.textContent = tr("Сохранить");
-        saveBtn.onclick = async () => {
-          await fetch("/api/ext/config", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id, target_lang: sel.value })
-          });
-          modalBg.style.display = "none";
-          loadState();
-        };
-        modalBody.append(p, sel, saveBtn);
-      }
-      const closeBtn = document.createElement("button");
-      closeBtn.className = "btn";
-      closeBtn.textContent = tr("Закрыть");
-      closeBtn.onclick = () => { modalBg.style.display = "none"; };
-      modalBody.appendChild(closeBtn);
-      modalBg.style.display = "flex";
-    }
+            .extension-enabled-label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
 
-    modalBg.addEventListener("click", (e) => {
-      if (e.target === modalBg) modalBg.style.display = "none";
-    });
+            .extension-permissions {
+                margin-top: 6px;
+                font-size: 12px;
+            }
 
-    loadState();
-  </script>
-</body>
+            .extension-permissions summary {
+                cursor: default;
+            }
+
+            .extension-permissions h3 {
+                margin: 8px 0 2px;
+                font-size: 12px;
+                font-weight: 500;
+            }
+
+            .extension-permissions ul {
+                margin: 0;
+                padding-left: 20px;
+                overflow-wrap: anywhere;
+            }
+
+            .us-toolbar {
+                padding: 16px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .us-top-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .us-actions {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            .install-row {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+
+            .install-row input[type="text"] {
+                flex: 1;
+                min-width: 220px;
+                padding: 7px 10px;
+                border-radius: 7px;
+                border: 1px solid var(--border-color);
+                background-color: var(--control);
+                color: inherit;
+                font-size: 13px;
+            }
+
+            .status-msg {
+                font-size: 12px;
+                color: var(--accent-color, #0077cc);
+                display: none;
+            }
+
+            .status-msg.err {
+                color: #ef4444;
+            }
+
+            .modal-bg {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.6);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                z-index: 50;
+            }
+
+            .modal {
+                width: 100%;
+                max-width: 520px;
+                background-color: var(--card-background-color, #1e1e1e);
+                border: 1px solid var(--border-color);
+                border-radius: var(--card-radius);
+                padding: 20px;
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                max-height: 88vh;
+                overflow-y: auto;
+            }
+
+            .modal.wide {
+                max-width: 720px;
+            }
+
+            .modal h2 {
+                margin: 0;
+                font-size: 16px;
+                font-weight: 600;
+            }
+
+            .modal textarea {
+                width: 100%;
+                min-height: 220px;
+                padding: 10px;
+                border-radius: 8px;
+                border: 1px solid var(--border-color);
+                background-color: var(--control);
+                color: inherit;
+                font-family: monospace;
+                font-size: 12px;
+                resize: vertical;
+            }
+
+            .pb-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 6px 0;
+                border-bottom: 1px solid var(--border-color);
+                font-size: 13px;
+            }
+
+            .pb-row select {
+                padding: 4px 8px;
+                border-radius: 6px;
+                border: 1px solid var(--border-color);
+                background-color: var(--control);
+                color: inherit;
+            }
+
+            .modal-actions {
+                display: flex;
+                gap: 8px;
+                justify-content: flex-end;
+                margin-top: 4px;
+            }
+
+            .hidden {
+                display: none !important;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>Extensions</h1>
+            <button id="install" class="primary-button">Install from file…</button>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" id="tab-extensions">Extensions</button>
+            <button class="tab-btn" id="tab-scripts">Userscripts (Beta)</button>
+        </div>
+
+        <div id="section-extensions">
+            <h2 class="card-title">Preinstalled</h2>
+            <div class="card">
+                <div id="preinstalled-extensions"></div>
+            </div>
+
+            <h2 class="card-title" id="installed-title">Installed</h2>
+            <div class="card" id="installed-card">
+                <div id="extensions"></div>
+                <div id="empty" class="hidden">No extensions installed.</div>
+            </div>
+
+            <p class="description">
+                Extensions do not run in private windows. Only install extensions from files that you trust: an extension
+                may read and change the pages it has access to.
+            </p>
+        </div>
+
+        <div id="section-scripts" class="hidden">
+            <div class="card">
+                <div class="us-toolbar">
+                    <div class="us-top-row">
+                        <label class="extension-enabled-label">
+                            <input type="checkbox" id="autoupdate-toggle" />
+                            <span>Auto-update userscripts</span>
+                        </label>
+                        <div class="us-actions">
+                            <button class="secondary-button" id="btn-check-updates">Check for updates</button>
+                            <button class="primary-button" id="btn-new-script">+ New script</button>
+                        </div>
+                    </div>
+                    <div class="install-row">
+                        <input
+                            type="text"
+                            id="script-url"
+                            placeholder="Paste direct link to .user.js (GitHub, GreasyFork, etc.)…"
+                        />
+                        <button class="primary-button" id="btn-install-url">Install</button>
+                        <button class="secondary-button" id="btn-upload-file">Upload .user.js</button>
+                        <input type="file" id="file-upload" accept=".js" style="display: none" />
+                    </div>
+                    <div class="status-msg" id="us-status"></div>
+                </div>
+            </div>
+            <div class="card">
+                <div id="scripts-grid"></div>
+                <div id="scripts-empty" class="hidden">No userscripts installed.</div>
+            </div>
+        </div>
+
+        <template id="extension-template">
+            <section class="extension">
+                <div class="extension-text">
+                    <div class="extension-name"></div>
+                    <div class="extension-detail"></div>
+                    <div class="extension-detail extension-state"></div>
+                    <details class="extension-permissions">
+                        <summary class="extension-permissions-summary">Permissions</summary>
+                        <div class="extension-permission-groups"></div>
+                    </details>
+                </div>
+                <label class="extension-enabled-label">
+                    <input type="checkbox" class="extension-enabled" />
+                    Enabled
+                </label>
+                <button class="secondary-button extension-options hidden">Options</button>
+                <button class="secondary-button extension-remove">Remove</button>
+            </section>
+        </template>
+
+        <div class="modal-bg" id="modal-bg">
+            <div class="modal" id="modal-body"></div>
+        </div>
+
+        <script>
+            const BRIDGE = window.location.protocol === "http:" ? "" : "http://127.0.0.1:8406";
+            const IS_ABOUT_PAGE = window.location.protocol === "about:";
+
+            const extensionsElement = document.querySelector("#extensions");
+            const emptyElement = document.querySelector("#empty");
+            const preinstalledElement = document.querySelector("#preinstalled-extensions");
+            const template = document.querySelector("#extension-template");
+            const installButton = document.querySelector("#install");
+            const installedCard = document.querySelector("#installed-card");
+            const installedTitle = document.querySelector("#installed-title");
+
+            const tabExtensions = document.querySelector("#tab-extensions");
+            const tabScripts = document.querySelector("#tab-scripts");
+            const sectionExtensions = document.querySelector("#section-extensions");
+            const sectionScripts = document.querySelector("#section-scripts");
+
+            const scriptsGrid = document.querySelector("#scripts-grid");
+            const scriptsEmpty = document.querySelector("#scripts-empty");
+            const autoupdateToggle = document.querySelector("#autoupdate-toggle");
+            const btnCheckUpdates = document.querySelector("#btn-check-updates");
+            const btnNewScript = document.querySelector("#btn-new-script");
+            const scriptUrlInput = document.querySelector("#script-url");
+            const btnInstallUrl = document.querySelector("#btn-install-url");
+            const btnUploadFile = document.querySelector("#btn-upload-file");
+            const fileUpload = document.querySelector("#file-upload");
+            const usStatus = document.querySelector("#us-status");
+            const modalBg = document.querySelector("#modal-bg");
+            const modalBody = document.querySelector("#modal-body");
+
+            if (!IS_ABOUT_PAGE) {
+                installButton.classList.add("hidden");
+                installedCard.classList.add("hidden");
+                installedTitle.classList.add("hidden");
+            }
+
+            let i18nDict = {};
+            function tr(s) {
+                return i18nDict && i18nDict[s] ? i18nDict[s] : s;
+            }
+            function applyPageI18n() {
+                if (document.title && i18nDict[document.title]) document.title = i18nDict[document.title];
+                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                let n;
+                while ((n = walker.nextNode())) {
+                    const p = n.parentElement;
+                    if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+                    const t = n.nodeValue.trim();
+                    if (t && i18nDict[t]) n.nodeValue = n.nodeValue.replace(t, i18nDict[t]);
+                }
+                document.querySelectorAll("[placeholder]").forEach(el => {
+                    const ph = el.getAttribute("placeholder");
+                    if (ph && i18nDict[ph]) el.setAttribute("placeholder", i18nDict[ph]);
+                });
+                document.querySelectorAll("[title]").forEach(el => {
+                    const t = el.getAttribute("title");
+                    if (t && i18nDict[t]) el.setAttribute("title", i18nDict[t]);
+                });
+            }
+            const i18nReady = fetch(`${BRIDGE}/api/i18n/dict`)
+                .then(r => r.json())
+                .then(d => {
+                    if (d && d.ok && d.dict) {
+                        i18nDict = d.dict;
+                        applyPageI18n();
+                    }
+                })
+                .catch(() => {});
+
+            function switchTab(tab) {
+                const isExt = tab === "extensions";
+                tabExtensions.classList.toggle("active", isExt);
+                tabScripts.classList.toggle("active", !isExt);
+                sectionExtensions.classList.toggle("hidden", !isExt);
+                sectionScripts.classList.toggle("hidden", isExt);
+                if (IS_ABOUT_PAGE) {
+                    installButton.classList.toggle("hidden", !isExt);
+                }
+            }
+            tabExtensions.addEventListener("click", () => switchTab("extensions"));
+            tabScripts.addEventListener("click", () => switchTab("scripts"));
+
+            // --- Native Ladybird WebExtensions ---
+            function describeState(extension) {
+                if (extension.removalPending) return tr("Removed when Ladybird restarts.");
+                if (extension.removed) return tr("Couldn’t be removed. Try again.");
+                if (!extension.enabled && extension.loaded) return tr("Disabled when Ladybird restarts.");
+                if (extension.loaded && extension.updatePending) return tr("Updates when Ladybird restarts.");
+                if (extension.enabled && !extension.loaded) return tr("Not running.");
+                return "";
+            }
+
+            function focusedControl() {
+                const control = document.activeElement;
+                const row = control?.closest(".extension");
+                if (!row) return null;
+                const className = [
+                    "extension-enabled",
+                    "extension-options",
+                    "extension-remove",
+                    "extension-permissions-summary",
+                ].find(name => control.classList.contains(name));
+                return className ? { id: row.dataset.id, className } : null;
+            }
+
+            function restoreFocus(focused) {
+                if (!focused) return;
+                const row = [...extensionsElement.children].find(row => row.dataset.id === focused.id);
+                const control = row?.querySelector(`.${focused.className}`);
+                const canTakeFocus = ":not(:disabled):not(.hidden)";
+                const fallback =
+                    row?.querySelector(`input${canTakeFocus}, button${canTakeFocus}`) ?? installButton;
+                (control?.matches(canTakeFocus) ? control : fallback).focus();
+            }
+
+            const openPermissions = new Set();
+
+            function renderPermissions(row, extension) {
+                const details = row.querySelector(".extension-permissions");
+                const container = row.querySelector(".extension-permission-groups");
+                details.open = openPermissions.has(extension.id);
+                details.addEventListener("toggle", () => {
+                    if (details.open) openPermissions.add(extension.id);
+                    else openPermissions.delete(extension.id);
+                });
+                if (!extension.permissions) {
+                    const error = document.createElement("p");
+                    error.textContent = tr("Permissions unavailable.");
+                    container.append(error);
+                    return;
+                }
+                if (extension.permissions.length === 0) {
+                    const none = document.createElement("p");
+                    none.textContent = tr("No permissions needed.");
+                    container.append(none);
+                    return;
+                }
+                for (const group of extension.permissions) {
+                    const heading = document.createElement("h3");
+                    heading.textContent = group.heading;
+                    const list = document.createElement("ul");
+                    for (const line of group.lines) {
+                        const item = document.createElement("li");
+                        item.textContent = line;
+                        list.append(item);
+                    }
+                    container.append(heading, list);
+                }
+            }
+
+            function renderNativeExtensions(extensions) {
+                const focused = focusedControl();
+                extensionsElement.replaceChildren();
+                emptyElement.classList.toggle("hidden", extensions.length !== 0);
+
+                for (const extension of extensions) {
+                    const row = template.content.cloneNode(true).querySelector(".extension");
+                    row.dataset.id = extension.id;
+                    row.querySelector(".extension-name").textContent = extension.name;
+                    row.querySelector(".extension-detail").textContent = `${tr("Version")} ${extension.version}`;
+                    row.querySelector(".extension-state").textContent = describeState(extension);
+                    renderPermissions(row, extension);
+
+                    const enabled = row.querySelector(".extension-enabled");
+                    enabled.checked = extension.enabled;
+                    enabled.disabled = extension.removed;
+                    enabled.addEventListener("change", () =>
+                        ladybird.sendMessage("setEnabled", { id: extension.id, enabled: enabled.checked })
+                    );
+
+                    const options = row.querySelector(".extension-options");
+                    options.classList.toggle("hidden", !extension.hasOptions);
+                    options.addEventListener("click", () => ladybird.sendMessage("openOptions", { id: extension.id }));
+
+                    const remove = row.querySelector(".extension-remove");
+                    remove.disabled = extension.removalPending;
+                    remove.addEventListener("click", () => {
+                        const question = tr("Remove “{name}” and its data?").replace("{name}", extension.name);
+                        if (confirm(question)) ladybird.sendMessage("remove", { id: extension.id });
+                    });
+
+                    extensionsElement.append(row);
+                }
+                restoreFocus(focused);
+            }
+
+            if (IS_ABOUT_PAGE) {
+                installButton.addEventListener("click", () => ladybird.sendMessage("installFromFile"));
+                document.addEventListener("WebUIMessage", event => {
+                    if (event.detail.name === "loadExtensions") {
+                        i18nReady.finally(() => renderNativeExtensions(event.detail.data || []));
+                    }
+                });
+                document.addEventListener("WebUILoaded", () => ladybird.sendMessage("loadExtensions"));
+            }
+
+            // --- DeckyBird Preinstalled Extensions & Userscripts ---
+            let currentState = null;
+
+            function showStatus(msg, isErr = false) {
+                usStatus.textContent = msg;
+                usStatus.classList.toggle("err", isErr);
+                usStatus.style.display = "block";
+            }
+
+            function formatDate(ts) {
+                if (!ts) return tr("не проверялось");
+                return new Date(ts * 1000).toLocaleString(undefined, {
+                    day: "2-digit",
+                    month: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                });
+            }
+
+            async function loadDeckyState() {
+                await i18nReady;
+                try {
+                    const res = await fetch(`${BRIDGE}/api/ext/state`);
+                    currentState = await res.json();
+                    autoupdateToggle.checked = currentState.autoupdate_enabled !== false;
+                    renderDeckyState();
+                } catch (e) {
+                    preinstalledElement.innerHTML = `<div id="empty">${tr("Bridge service unavailable.")}</div>`;
+                }
+            }
+
+            function renderDeckyState() {
+                if (!currentState) return;
+                preinstalledElement.replaceChildren();
+                const bOrder = ["vot", "deckyshield"];
+                for (const id of bOrder) {
+                    const ext = currentState.builtins?.[id];
+                    if (!ext) continue;
+
+                    const row = template.content.cloneNode(true).querySelector(".extension");
+                    row.dataset.id = id;
+                    row.querySelector(".extension-permissions").classList.add("hidden");
+                    row.querySelector(".extension-remove").classList.add("hidden");
+
+                    const nameEl = row.querySelector(".extension-name");
+                    nameEl.textContent = ext.name;
+                    const badge = document.createElement("span");
+                    badge.className = "extension-badge";
+                    badge.textContent = tr("Preinstalled");
+                    nameEl.appendChild(badge);
+
+                    let stat = tr("Готов к работе");
+                    if (id === "deckyshield") {
+                        stat = `${tr("Заблокировано: {n}").replace("{n}", ext.blocked_count || 0)} • ${tr("Кэш: {n}").replace("{n}", ext.hits || 0)} • ${tr("Трекеров: {t}").replace("{t}", Object.keys(ext.domains || {}).length)}`;
+                    } else if (id === "vot") {
+                        stat = tr("Видео-перевод активен");
+                    }
+
+                    row.querySelector(".extension-detail").textContent = `${tr("Version")} ${ext.version} · ${stat}`;
+                    row.querySelector(".extension-state").textContent = tr(ext.description);
+
+                    const enabled = row.querySelector(".extension-enabled");
+                    enabled.checked = !!ext.enabled;
+                    enabled.addEventListener("change", async e => {
+                        await fetch(`${BRIDGE}/api/ext/toggle`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id, enabled: e.target.checked }),
+                        });
+                        loadDeckyState();
+                    });
+
+                    const options = row.querySelector(".extension-options");
+                    if (id === "deckyshield") {
+                        options.classList.remove("hidden");
+                        options.addEventListener("click", () => openBuiltinSettings(id, ext));
+                    }
+
+                    preinstalledElement.append(row);
+                }
+
+                scriptsGrid.replaceChildren();
+                const scripts = Object.values(currentState.custom || {}).filter(s => s.kind === "userscript");
+                scriptsEmpty.classList.toggle("hidden", scripts.length !== 0);
+                for (const sc of scripts) {
+                    const row = template.content.cloneNode(true).querySelector(".extension");
+                    row.dataset.id = sc.id;
+                    row.querySelector(".extension-permissions").classList.add("hidden");
+
+                    row.querySelector(".extension-name").textContent = sc.name;
+                    row.querySelector(".extension-detail").textContent =
+                        `v${sc.version}${sc.author ? " · " + sc.author : ""} · ${tr("проверка: {d}").replace("{d}", formatDate(sc.last_checked))}`;
+                    row.querySelector(".extension-state").textContent = sc.description || tr("Пользовательский скрипт");
+
+                    const enabled = row.querySelector(".extension-enabled");
+                    enabled.checked = !!sc.enabled;
+                    enabled.addEventListener("change", async e => {
+                        await fetch(`${BRIDGE}/api/ext/toggle`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: sc.id, enabled: e.target.checked }),
+                        });
+                        loadDeckyState();
+                    });
+
+                    const editBtn = row.querySelector(".extension-options");
+                    editBtn.classList.remove("hidden");
+                    editBtn.textContent = tr("Редактировать");
+                    editBtn.addEventListener("click", async () => {
+                        const r = await fetch(`${BRIDGE}/ext-res/${encodeURIComponent(sc.id)}/${sc.userscript_file || "script.user.js"}`);
+                        const code = await r.text();
+                        openScriptEditor(sc.id, code, sc.source_url || "");
+                    });
+
+                    const hasUpdateUrl = !!(sc.update_url || sc.download_url || sc.source_url);
+                    if (hasUpdateUrl) {
+                        const updBtn = document.createElement("button");
+                        updBtn.className = "secondary-button";
+                        updBtn.textContent = tr("Обновить");
+                        updBtn.addEventListener("click", async () => {
+                            showStatus(tr("Проверка обновления: {name}...").replace("{name}", sc.name));
+                            const res = await fetch(`${BRIDGE}/api/ext/check-updates`, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ id: sc.id }),
+                            });
+                            const d = await res.json();
+                            if (d.updated && d.updated.length) {
+                                showStatus(tr("Обновлено до v{v}").replace("{v}", d.updated[0].version));
+                            } else {
+                                showStatus(tr("Скрипт «{name}» уже актуален").replace("{name}", sc.name));
+                            }
+                            loadDeckyState();
+                        });
+                        row.insertBefore(updBtn, row.querySelector(".extension-remove"));
+                    }
+
+                    const removeBtn = row.querySelector(".extension-remove");
+                    removeBtn.addEventListener("click", async () => {
+                        await fetch(`${BRIDGE}/api/ext/remove`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ id: sc.id }),
+                        });
+                        loadDeckyState();
+                    });
+
+                    scriptsGrid.append(row);
+                }
+            }
+
+            autoupdateToggle.addEventListener("change", async () => {
+                await fetch(`${BRIDGE}/api/ext/autoupdate`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ enabled: autoupdateToggle.checked }),
+                });
+                loadDeckyState();
+            });
+
+            function openScriptEditor(scriptId, initialCode, sourceUrl = "") {
+                modalBody.className = "modal wide";
+                modalBody.innerHTML = "";
+                const h = document.createElement("h2");
+                h.textContent = scriptId ? tr("Редактировать скрипт") : tr("Новый пользовательский скрипт");
+                const ta = document.createElement("textarea");
+                ta.value =
+                    initialCode ||
+                    `// ==UserScript==\n// @name         My Script\n// @version      1.0\n// @description  Script description\n// @match        *://*/*\n// @run-at       document-end\n// ==/UserScript==\n\n(() => {\n  console.log("DeckyBird userscript active");\n})();\n`;
+                const row = document.createElement("div");
+                row.className = "modal-actions";
+                const cancelBtn = document.createElement("button");
+                cancelBtn.className = "secondary-button";
+                cancelBtn.textContent = tr("Cancel");
+                cancelBtn.onclick = () => {
+                    modalBg.style.display = "none";
+                };
+                const saveBtn = document.createElement("button");
+                saveBtn.className = "primary-button";
+                saveBtn.textContent = tr("Save");
+                saveBtn.onclick = async () => {
+                    const res = await fetch(`${BRIDGE}/api/ext/save-script`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ id: scriptId || "", code: ta.value, source_url: sourceUrl }),
+                    });
+                    const d = await res.json();
+                    if (d.ok) {
+                        modalBg.style.display = "none";
+                        showStatus(tr("Сохранено: {name}").replace("{name}", d.extension.name));
+                        loadDeckyState();
+                    } else {
+                        alert(d.error || tr("Ошибка сохранения"));
+                    }
+                };
+                row.append(cancelBtn, saveBtn);
+                modalBody.append(h, ta, row);
+                modalBg.style.display = "flex";
+            }
+
+            btnNewScript.addEventListener("click", () => openScriptEditor("", ""));
+
+            btnCheckUpdates.addEventListener("click", async () => {
+                showStatus(tr("Проверка обновлений всех скриптов..."));
+                const res = await fetch(`${BRIDGE}/api/ext/check-updates`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({}),
+                });
+                const d = await res.json();
+                if (d.updated && d.updated.length) {
+                    showStatus(tr("Обновлено скриптов: {n}").replace("{n}", d.updated.length));
+                } else {
+                    showStatus(tr("Проверено: {n}. Новых версий нет.").replace("{n}", d.checked || 0));
+                }
+                loadDeckyState();
+            });
+
+            btnInstallUrl.addEventListener("click", async () => {
+                const val = scriptUrlInput.value.trim();
+                if (!val) return;
+                showStatus(tr("Загрузка скрипта..."));
+                btnInstallUrl.disabled = true;
+                try {
+                    const res = await fetch(`${BRIDGE}/api/ext/install-url`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ url: val }),
+                    });
+                    const d = await res.json();
+                    if (d.ok) {
+                        showStatus(
+                            tr("Установлено: {name} (v{v})")
+                                .replace("{name}", d.extension.name)
+                                .replace("{v}", d.extension.version)
+                        );
+                        scriptUrlInput.value = "";
+                        loadDeckyState();
+                    } else {
+                        showStatus(d.error || tr("Ошибка загрузки"), true);
+                    }
+                } catch (e) {
+                    showStatus(tr("Ошибка: ") + e.message, true);
+                } finally {
+                    btnInstallUrl.disabled = false;
+                }
+            });
+
+            btnUploadFile.addEventListener("click", () => fileUpload.click());
+            fileUpload.addEventListener("change", e => {
+                const f = e.target.files[0];
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = async ev => {
+                    const b64 = ev.target.result.split(",")[1];
+                    const res = await fetch(`${BRIDGE}/api/ext/install-file`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ filename: f.name, data_b64: b64 }),
+                    });
+                    const d = await res.json();
+                    if (d.ok) {
+                        showStatus(tr("Установлено: {name}").replace("{name}", d.extension.name));
+                        loadDeckyState();
+                    } else {
+                        showStatus(d.error || tr("Ошибка установки"), true);
+                    }
+                };
+                reader.readAsDataURL(f);
+            });
+
+            function openBuiltinSettings(id, ext) {
+                modalBody.className = "modal";
+                modalBody.innerHTML = "";
+                const title = document.createElement("h2");
+                title.textContent = tr("Настройки: {name}").replace("{name}", ext.name);
+                modalBody.appendChild(title);
+
+                if (id === "deckyshield") {
+                    const moduleState = {
+                        adblock_enabled: ext.adblock_enabled !== false,
+                        tracker_enabled: ext.tracker_enabled !== false,
+                        cdn_cache_enabled: ext.cdn_cache_enabled !== false,
+                        fingerprint_enabled: ext.fingerprint_enabled !== false,
+                    };
+                    const moduleLabels = {
+                        adblock_enabled: tr("Блокировка рекламы (AdBlock)"),
+                        tracker_enabled: tr("Защита от трекеров и cookies"),
+                        cdn_cache_enabled: tr("Локальный кэш CDN-библиотек"),
+                        fingerprint_enabled: tr("Анти-фингерпринтинг (GhostPrint)"),
+                    };
+                    for (const [k, label] of Object.entries(moduleLabels)) {
+                        const row = document.createElement("label");
+                        row.className = "pb-row";
+                        row.innerHTML = `<span>${label}</span><input type="checkbox" ${moduleState[k] ? "checked" : ""}>`;
+                        row.querySelector("input").onchange = e => {
+                            moduleState[k] = e.target.checked;
+                        };
+                        modalBody.appendChild(row);
+                    }
+
+                    const cfg = Object.assign({}, ext.config || {});
+                    const fpLabels = {
+                        canvas: tr("Подмена Canvas 2D"),
+                        webgl: tr("Подмена WebGL (Vendor / Renderer)"),
+                        audio: tr("Шум AudioContext"),
+                        navigator: tr("Нормализация Navigator (CPU/RAM)"),
+                        webrtc: tr("Защита WebRTC от утечки IP"),
+                    };
+                    for (const [k, label] of Object.entries(fpLabels)) {
+                        const row = document.createElement("label");
+                        row.className = "pb-row";
+                        row.innerHTML = `<span>${label}</span><input type="checkbox" ${cfg[k] ? "checked" : ""}>`;
+                        row.querySelector("input").onchange = e => {
+                            cfg[k] = e.target.checked;
+                        };
+                        modalBody.appendChild(row);
+                    }
+
+                    const p = document.createElement("p");
+                    p.className = "description";
+                    p.textContent = tr("Дополнительные домены для блокировки (по одному на строку):");
+                    const ta = document.createElement("textarea");
+                    ta.style.minHeight = "100px";
+                    ta.value = (ext.custom_rules || []).join("\n");
+
+                    const actions = document.createElement("div");
+                    actions.className = "modal-actions";
+                    const closeBtn = document.createElement("button");
+                    closeBtn.className = "secondary-button";
+                    closeBtn.textContent = tr("Close");
+                    closeBtn.onclick = () => {
+                        modalBg.style.display = "none";
+                    };
+                    const saveBtn = document.createElement("button");
+                    saveBtn.className = "primary-button";
+                    saveBtn.textContent = tr("Save");
+                    saveBtn.onclick = async () => {
+                        await fetch(`${BRIDGE}/api/ext/config`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                id,
+                                ...moduleState,
+                                config: cfg,
+                                custom_rules: ta.value.split("\n"),
+                            }),
+                        });
+                        modalBg.style.display = "none";
+                        loadDeckyState();
+                    };
+                    actions.append(closeBtn, saveBtn);
+                    modalBody.append(p, ta, actions);
+
+                    const domains = ext.domains || {};
+                    const entries = Object.entries(domains);
+                    if (entries.length) {
+                        const tp = document.createElement("p");
+                        tp.className = "description";
+                        tp.textContent = tr("Обнаруженные трекеры:");
+                        modalBody.appendChild(tp);
+                        for (const [dom, act] of entries) {
+                            const row = document.createElement("div");
+                            row.className = "pb-row";
+                            row.innerHTML = `<span>${dom}</span><select>
+                                <option value="block" ${act === "block" ? "selected" : ""}>${tr("Блокировать")}</option>
+                                <option value="cookieblock" ${act === "cookieblock" ? "selected" : ""}>${tr("Блок cookies")}</option>
+                                <option value="allow" ${act === "allow" ? "selected" : ""}>${tr("Разрешить")}</option>
+                            </select>`;
+                            row.querySelector("select").onchange = async e => {
+                                await fetch(`${BRIDGE}/api/ext/config`, {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({ id, domain: dom, action: e.target.value }),
+                                });
+                                loadDeckyState();
+                            };
+                            modalBody.appendChild(row);
+                        }
+                    }
+                }
+                modalBg.style.display = "flex";
+            }
+
+            modalBg.addEventListener("click", e => {
+                if (e.target === modalBg) modalBg.style.display = "none";
+            });
+
+            loadDeckyState();
+        </script>
+    </body>
 </html>

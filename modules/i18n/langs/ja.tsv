@@ -70,3 +70,18 @@ Statistics	統計情報
 Open in Private Window	プライベートウィンドウで開く
 Clear Browsing Data	閲覧データを消去
 Translate	翻訳
+Extensions	拡張機能
+Manage Extensions	拡張機能を管理
+Pin to Toolbar	ツールバーに固定
+Extensions are off in private windows	プライベートウィンドウでは拡張機能は無効です
+Install Extension	拡張機能をインストール
+Extensions (*.xpi *.zip)	拡張機能 (*.xpi *.zip)
+Update Extension	拡張機能を更新
+Add Extension	拡張機能を追加
+Review Extension	拡張機能を確認
+Replaces the copy loaded from a folder and erases its data.	フォルダーから読み込んだコピーを置き換え、データを消去します。
+Update	更新
+Allow	許可
+Deny	拒否
+I trust this extension	この拡張機能を信頼する
+Extension Permissions	拡張機能の権限

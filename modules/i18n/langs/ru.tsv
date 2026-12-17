@@ -160,3 +160,18 @@ Unloads in %1 if it stays hidden	Выгрузится через %1, если о
 Statistics	Статистика
 Open in Private Window	Открыть в приватном окне
 Translate	Перевести
+Extensions	Расширения
+Manage Extensions	Управление расширениями
+Pin to Toolbar	Закрепить на панели
+Extensions are off in private windows	Расширения отключены в приватных окнах
+Install Extension	Установить расширение
+Extensions (*.xpi *.zip)	Расширения (*.xpi *.zip)
+Update Extension	Обновить расширение
+Add Extension	Добавить расширение
+Review Extension	Проверить расширение
+Replaces the copy loaded from a folder and erases its data.	Заменит копию, загруженную из папки, и удалит её данные.
+Update	Обновить
+Allow	Разрешить
+Deny	Запретить
+I trust this extension	Я доверяю этому расширению
+Extension Permissions	Разрешения расширения

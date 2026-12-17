@@ -577,11 +577,6 @@ static void inject_ladybird_menu_actions(QMenu* menu) {
         open_deckybird_url(QStringLiteral("http://127.0.0.1:8406/webapps?tab=list"));
     });
 
-    auto* act_extensions = new QAction(QString::fromUtf8("Расширения"), menu);
-    QObject::connect(act_extensions, &QAction::triggered, menu, []() {
-        open_deckybird_url(QStringLiteral("http://127.0.0.1:8406/extensions"));
-    });
-
     auto* act_torrentbird = new QAction(QString::fromUtf8("TorrentBird"), menu);
     QObject::connect(act_torrentbird, &QAction::triggered, menu, []() {
         open_deckybird_url(QStringLiteral("http://127.0.0.1:8404/"));
@@ -590,14 +585,12 @@ static void inject_ladybird_menu_actions(QMenu* menu) {
     if (anchor) {
         menu->insertAction(anchor, act_create_webapp);
         menu->insertAction(anchor, act_webapps);
-        menu->insertAction(anchor, act_extensions);
         menu->insertAction(anchor, act_torrentbird);
         menu->insertAction(anchor, sep);
     } else {
         menu->addAction(sep);
         menu->addAction(act_create_webapp);
         menu->addAction(act_webapps);
-        menu->addAction(act_extensions);
         menu->addAction(act_torrentbird);
     }
 }

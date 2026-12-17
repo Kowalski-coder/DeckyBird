@@ -141,6 +141,11 @@ if [ -f "$ROOT_DIR/modules/startpage/newtab.html" ]; then
     cp -af "$ROOT_DIR/modules/startpage"/* "$APPDIR/usr/share/Lagom/ladybird/about-pages/"
 fi
 
+if [ -f "$ROOT_DIR/modules/extensions/ui/extensions.html" ]; then
+    mkdir -p "$APPDIR/usr/share/Lagom/ladybird/about-pages"
+    cp -f "$ROOT_DIR/modules/extensions/ui/extensions.html" "$APPDIR/usr/share/Lagom/ladybird/about-pages/extensions.html"
+fi
+
 # i18n module (Multi-language UI for about-pages + Qt menus LD_PRELOAD hook)
 if [ -d "$ROOT_DIR/modules/i18n/langs" ]; then
     mkdir -p "$APPDIR/usr/share/deckybird/i18n"
@@ -155,7 +160,7 @@ if [ -f "$ROOT_DIR/modules/i18n/deckybird-i18n.js" ]; then
     PAGES_DIR="$APPDIR/usr/share/Lagom/ladybird/about-pages"
     mkdir -p "$PAGES_DIR"
     cp -f "$ROOT_DIR/modules/i18n/deckybird-i18n.js" "$PAGES_DIR/deckybird-i18n.js"
-    for page in settings.html bookmarks.html downloads.html history.html crashes.html version.html; do
+    for page in settings.html bookmarks.html downloads.html history.html crashes.html version.html extensions.html; do
         if [ -f "$PAGES_DIR/$page" ] && ! grep -q "deckybird-i18n.js" "$PAGES_DIR/$page"; then
             python3 -c "
 p = '$PAGES_DIR/$page'
