@@ -557,6 +557,7 @@ body {
   transition: all 0.15s ease;
   position: relative;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .torrent-card:hover {

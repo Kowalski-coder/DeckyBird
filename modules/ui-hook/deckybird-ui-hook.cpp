@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
 #include <QGuiApplication>
 #include <QLineEdit>
 #include <QMainWindow>
@@ -32,6 +33,7 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <string>
+#include <thread>
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <sys/socket.h>
@@ -214,6 +216,89 @@ static bool is_controller_lmb_held() {
     return (n == 1 && ch == '1');
 }
 
+static void request_open_folder_select(const QString& full_path) {
+    if (full_path.isEmpty()) return;
+    QByteArray path_utf8 = full_path.toUtf8();
+    std::string path_str(path_utf8.constData(), static_cast<size_t>(path_utf8.size()));
+
+    std::thread([path_str]() {
+        QJsonObject obj;
+        obj.insert(QStringLiteral("path"), QString::fromUtf8(path_str.data(), static_cast<qsizetype>(path_str.size())));
+        QByteArray json_body = QJsonDocument(obj).toJson(QJsonDocument::Compact);
+
+        int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+        if (fd >= 0) {
+            struct timeval tv{2, 0};
+            ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+            ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+            sockaddr_in addr{};
+            addr.sin_family = AF_INET;
+            addr.sin_port = htons(8404);
+            addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            if (::connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) == 0) {
+                std::string req =
+                    "POST /api/open-folder HTTP/1.1\r\n"
+                    "Host: 127.0.0.1:8404\r\n"
+                    "Content-Type: application/json\r\n"
+                    "Connection: close\r\n"
+                    "Content-Length: " + std::to_string(json_body.size()) + "\r\n\r\n";
+                req.append(json_body.constData(), static_cast<size_t>(json_body.size()));
+                size_t sent = 0;
+                while (sent < req.size()) {
+                    ssize_t n = ::send(fd, req.data() + sent, req.size() - sent, 0);
+                    if (n <= 0) break;
+                    sent += static_cast<size_t>(n);
+                }
+                char buf[256];
+                ::recv(fd, buf, sizeof(buf), 0);
+                ::close(fd);
+                return;
+            }
+            ::close(fd);
+        }
+
+        // Fallback if deckybird-torrent-service is not running
+        QString uri = QUrl::fromLocalFile(QString::fromUtf8(path_str.data(), static_cast<qsizetype>(path_str.size()))).toString(QUrl::FullyEncoded);
+        QProcess::startDetached(QStringLiteral("gdbus"), {
+            QStringLiteral("call"), QStringLiteral("--session"),
+            QStringLiteral("--dest"), QStringLiteral("org.freedesktop.FileManager1"),
+            QStringLiteral("--object-path"), QStringLiteral("/org/freedesktop/FileManager1"),
+            QStringLiteral("--method"), QStringLiteral("org.freedesktop.FileManager1.ShowItems"),
+            QStringLiteral("['%1']").arg(uri), QString()
+        });
+    }).detach();
+}
+
+static bool handle_show_in_files_click(QObject* watched, QEvent* event) {
+    if (event->type() != QEvent::MouseButtonRelease) return false;
+    auto* btn = qobject_cast<QToolButton*>(watched);
+    if (!btn) return false;
+    auto* me = static_cast<QMouseEvent*>(event);
+    if (me->button() != Qt::LeftButton || !btn->rect().contains(me->pos())) return false;
+
+    QString tt = btn->toolTip().trimmed();
+    if (tt != QStringLiteral("Show in Files") &&
+        tt != QStringLiteral("Show in Finder") &&
+        tt != QStringLiteral("Show in Explorer") &&
+        tt != QStringLiteral("Показать в папке")) {
+        return false;
+    }
+
+    QWidget* parent = btn->parentWidget();
+    if (!parent) return false;
+
+    const auto labels = parent->findChildren<QLabel*>();
+    for (QLabel* lbl : labels) {
+        QString ltt = lbl->toolTip().trimmed();
+        if (ltt.startsWith(QLatin1Char('/')) && QFileInfo::exists(ltt)) {
+            request_open_folder_select(ltt);
+            me->accept();
+            return true;
+        }
+    }
+    return false;
+}
+
 class TouchScrollFilter final : public QObject {
 public:
     QPointer<QWidget> target;
@@ -361,6 +446,9 @@ public:
     }
 
     bool eventFilter(QObject* watched, QEvent* event) override {
+        if (handle_show_in_files_click(watched, event)) {
+            return true;
+        }
         if (replaying_mouse || !is_web_content_view(watched)) {
             return QObject::eventFilter(watched, event);
         }

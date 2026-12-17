@@ -372,7 +372,7 @@
       "id", "name", "status", "percentDone", "rateDownload", "rateUpload",
       "eta", "totalSize", "sizeWhenDone", "downloadedEver", "uploadedEver",
       "peersConnected", "peersSendingToUs", "peersGettingFromUs",
-      "uploadRatio", "isFinished", "errorString"
+      "uploadRatio", "isFinished", "errorString", "downloadDir"
     ];
     const res = await rpcCall("torrent-get", { fields });
     if (res && res.ok && res.data && res.data.arguments) {
@@ -462,7 +462,7 @@
       }
 
       return `
-        <div class="torrent-card" data-id="${t.id}">
+        <div class="torrent-card" data-id="${t.id}" data-download-dir="${escapeHtml(t.downloadDir || "")}" data-name="${escapeHtml(t.name || "")}">
           <div class="card-top">
             <div class="card-title-group">
               <span class="status-tag ${statusClass}">${statusText}</span>
@@ -1123,6 +1123,21 @@
       deleteWithData.checked = false;
       modalDelete.style.display = "flex";
       return;
+    }
+
+    const card = e.target.closest(".torrent-card");
+    if (card && !e.target.closest(".card-actions-quick")) {
+      const downloadDir = card.getAttribute("data-download-dir") || "";
+      const torrentName = card.getAttribute("data-name") || "";
+      try {
+        await fetch("/api/open-folder", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: downloadDir, name: torrentName }),
+        });
+      } catch (err) {
+        console.warn("Failed to open download folder:", err);
+      }
     }
   });
 

@@ -426,7 +426,28 @@
             .catch(() => {});
     }
 
+    function setupDownloadsShowInFolderHook() {
+        if (!window.location.href.startsWith("about:downloads")) return;
+        document.addEventListener("click", (e) => {
+            const btn = e.target.closest ? e.target.closest("button.download-action") : null;
+            if (!btn) return;
+            const dir = (btn.getAttribute("title") || "").trim();
+            if (!dir.startsWith("/")) return;
+            const entry = btn.closest(".download-entry");
+            const nameEl = entry ? entry.querySelector(".download-name") : null;
+            const name = nameEl ? nameEl.textContent.trim() : "";
+            e.preventDefault();
+            e.stopPropagation();
+            fetch("http://127.0.0.1:8404/api/open-folder", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ path: dir, name })
+            }).catch(() => {});
+        }, true);
+    }
+
     function init() {
+        setupDownloadsShowInFolderHook();
         hideUpdateCheckControls();
         translateNode(document.body || document.documentElement);
         if (document.title) document.title = translateStr(document.title);
