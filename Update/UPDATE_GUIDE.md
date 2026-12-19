@@ -49,16 +49,20 @@ cd Update
 
 ## Публикация релиза
 
-Исходный код модулей и скриптов хранится в двух репозиториях (папка `ForSteamUI/` и бинарники в Git не коммитятся):
+Исходный код модулей и скриптов хранится в трёх репозиториях (папка `ForSteamUI/` и бинарники в Git не коммитятся):
 - **GitHub:** `https://github.com/Kowalski-coder/DeckyBird`
 - **MosHub:** `https://hub.mos.ru/Kowalski-coder/DeckyBird`
+- **ALT Linux Space:** `https://altlinux.space/kowalski.coder/DeckyBird` (источник обновлений для ALT Game Station)
 
 ### 1. Отправка изменений кода
 ```bash
+VER="$(cat Update/DeckyBird/VERSION)"
 git add .
-git commit -m "Update to $(cat Update/DeckyBird/VERSION)"
-git push origin master
-git push moshub master
+git commit -m "Update to $VER"
+git tag "$VER"
+git push origin master --tags
+git push moshub master --tags
+git push altspace master --tags
 ```
 
 ### 2. Публикация релиза с `DeckyBird.AppImage`
@@ -73,3 +77,18 @@ git push moshub master
 - **MosHub (GitLab Releases API):**
   1. Загрузить `Update/DeckyBird/DeckyBird.AppImage` как Generic Package в реестр пакетов проекта (`/api/v4/projects/<id>/packages/generic/DeckyBird/<VER>/DeckyBird.AppImage`).
   2. Создать тег и релиз через `/api/v4/projects/<id>/releases`, прикрепив ссылку на загруженный пакет.
+- **ALT Linux Space (Forgejo API, `curl` + `python3`):**
+  Токен `ALT_SPACE_TOKEN` хранится локально в `/home/viktor/Documents/GitFlic-Tokens.md`.
+  ```bash
+  VER="$(cat Update/DeckyBird/VERSION)"
+  ORIG_VER="$(cat Update/Original/VERSION)"
+  REL_ID="$(curl -fsS -X POST "https://altlinux.space/api/v1/repos/kowalski.coder/DeckyBird/releases" \
+    -H "Authorization: token $ALT_SPACE_TOKEN" \
+    -H "Content-Type: application/json" \
+    -d "{\"tag_name\":\"$VER\",\"name\":\"DeckyBird $VER\",\"body\":\"Релиз DeckyBird $VER на базе Ladybird $ORIG_VER\",\"draft\":false,\"prerelease\":false}" \
+    | python3 -c "import sys, json; print(json.load(sys.stdin)['id'])")"
+  curl -fsS -X POST "https://altlinux.space/api/v1/repos/kowalski.coder/DeckyBird/releases/${REL_ID}/assets?name=DeckyBird.AppImage" \
+    -H "Authorization: token $ALT_SPACE_TOKEN" \
+    -F "attachment=@Update/DeckyBird/DeckyBird.AppImage"
+  ```
+  После публикации релиза на `altlinux.space` workflow `.forgejo/workflows/build-deckybird.yml` в `decky/alt-game-station` автоматически соберёт `deckybird-<VER>-alt1.x86_64.rpm` и выложит его в `alt-game-station.repo` (по расписанию каждые 6 часов или сразу при ручном запуске в разделе **Actions**).
