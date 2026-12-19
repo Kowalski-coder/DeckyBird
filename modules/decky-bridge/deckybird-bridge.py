@@ -41,6 +41,7 @@ CA_CERT = os.path.join(DATA_DIR, "bridge-ca.crt")
 CA_KEY = os.path.join(DATA_DIR, "bridge-ca.key")
 HOST_CERTS_DIR = os.path.join(DATA_DIR, "host-certs")
 SHORTCUTS_PATH = os.path.join(DATA_DIR, "shortcuts.json")
+SHORTCUTS_LAST_USED_PATH = os.path.join(DATA_DIR, "shortcuts_last_used.json")
 SHORTCUT_ICONS_DIR = os.path.join(DATA_DIR, "shortcut_icons")
 STEAM_AVATAR_PATH = os.path.join(DATA_DIR, "steam_avatar.jpg")
 STEAM_PROFILE_PATH = os.path.join(DATA_DIR, "steam_profile.json")
@@ -334,6 +335,46 @@ def _save_custom_shortcuts(items):
             json.dump(items, f, ensure_ascii=False, indent=2)
 
 
+def _load_shortcuts_last_used():
+    with _SHORTCUTS_LOCK:
+        if not os.path.isfile(SHORTCUTS_LAST_USED_PATH):
+            return {}
+        try:
+            with open(SHORTCUTS_LAST_USED_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                return {}
+            out = {}
+            for k, v in data.items():
+                if isinstance(k, str) and isinstance(v, (int, float)):
+                    out[k] = int(v)
+            return out
+        except Exception:
+            return {}
+
+
+def _save_shortcuts_last_used(data):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with _SHORTCUTS_LOCK:
+        with open(SHORTCUTS_LAST_USED_PATH, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def record_shortcut_launch(sc_id: str, ts=None):
+    sc_id = (sc_id or "").strip()
+    if not sc_id:
+        return {"ok": False, "error": "invalid_id"}
+    now_ms = int(time.time() * 1000)
+    if isinstance(ts, (int, float)) and ts > 0:
+        stamp = min(int(ts), now_ms + 60000)
+    else:
+        stamp = now_ms
+    data = _load_shortcuts_last_used()
+    data[sc_id] = max(int(data.get(sc_id, 0)), stamp)
+    _save_shortcuts_last_used(data)
+    return {"ok": True, "id": sc_id, "last_used": data[sc_id]}
+
+
 def _download_bytes(url: str, timeout: int = 8) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) DeckyBird/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -383,6 +424,10 @@ def delete_custom_shortcut(sc_id: str):
     items = _load_custom_shortcuts()
     new_items = [x for x in items if x.get("id") != sc_id]
     _save_custom_shortcuts(new_items)
+    last_used = _load_shortcuts_last_used()
+    if sc_id in last_used:
+        last_used.pop(sc_id, None)
+        _save_shortcuts_last_used(last_used)
     icon_p = os.path.join(SHORTCUT_ICONS_DIR, f"{re.sub(r'[^a-zA-Z0-9_-]', '', sc_id)}.png")
     if os.path.isfile(icon_p):
         try:
@@ -848,7 +893,11 @@ class ControlHandler(BaseHTTPRequestHandler):
             else:
                 self._send_bytes(404, "text/plain", b"")
         elif path == "/api/shortcuts":
-            self._send_json(200, {"ok": True, "items": _load_custom_shortcuts()})
+            self._send_json(200, {
+                "ok": True,
+                "items": _load_custom_shortcuts(),
+                "last_used": _load_shortcuts_last_used(),
+            })
         elif path == "/api/shortcuts/icon":
             sc_id = re.sub(r"[^a-zA-Z0-9_-]", "", (qs.get("id") or [""])[0])
             icon_p = os.path.join(SHORTCUT_ICONS_DIR, f"{sc_id}.png")
@@ -993,6 +1042,9 @@ class ControlHandler(BaseHTTPRequestHandler):
         elif path == "/api/shortcuts/delete":
             body = self._read_json_body()
             self._send_json(200, delete_custom_shortcut(body.get("id", "")))
+        elif path == "/api/shortcuts/launch":
+            body = self._read_json_body()
+            self._send_json(200, record_shortcut_launch(body.get("id", ""), body.get("ts")))
         elif path == "/api/webapps/create":
             body = self._read_json_body()
             res = webapp_mgr.create_webapp(

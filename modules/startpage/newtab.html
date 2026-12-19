@@ -1229,7 +1229,29 @@
         }
 
         let customShortcuts = [];
+        let shortcutLastUsed = {};
+        try {
+            const cachedLU = JSON.parse(localStorage.getItem("deckybird_shortcuts_last_used") || "{}");
+            if (cachedLU && typeof cachedLU === "object") shortcutLastUsed = cachedLU;
+        } catch (_) {}
         let tileElements = [];
+
+        function recordShortcutLaunch(id) {
+            if (!id) return;
+            const ts = Date.now();
+            shortcutLastUsed[id] = ts;
+            try {
+                localStorage.setItem("deckybird_shortcuts_last_used", JSON.stringify(shortcutLastUsed));
+            } catch (_) {}
+            try {
+                fetch(BRIDGE + "/api/shortcuts/launch", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ id, ts }),
+                    keepalive: true
+                }).catch(() => {});
+            } catch (_) {}
+        }
 
         // Focus Grid: row 0 = topbar [searchForm, engineBtn, steamBtn], row 1 = tileElements, row 2 = bottomNav pills
         let focusRow = 1;
@@ -1326,6 +1348,12 @@
         function deleteShortcutById(id) {
             if (!id) return;
             playBackSound();
+            if (Object.prototype.hasOwnProperty.call(shortcutLastUsed, id)) {
+                delete shortcutLastUsed[id];
+                try {
+                    localStorage.setItem("deckybird_shortcuts_last_used", JSON.stringify(shortcutLastUsed));
+                } catch (_) {}
+            }
             fetch(BRIDGE + "/api/shortcuts/delete", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -1357,10 +1385,20 @@
                 });
             });
 
+            // Sort shortcuts by most recently launched (descending), preserving original order on ties
+            allItems.forEach((item, origIdx) => { item._origIdx = origIdx; });
+            allItems.sort((a, b) => {
+                const ta = Number(shortcutLastUsed[a.id] || 0);
+                const tb = Number(shortcutLastUsed[b.id] || 0);
+                if (tb !== ta) return tb - ta;
+                return a._origIdx - b._origIdx;
+            });
+
             allItems.forEach((item, idx) => {
                 const a = document.createElement("a");
                 a.className = "tile";
                 a.href = item.url;
+                a.dataset.shortcutId = item.id;
                 a.dataset.title = item.name;
                 a.dataset.desc = item.builtin ? tr(item.desc) : item.desc;
                 a.dataset.kicker = tr(item.builtin ? "ИЗБРАННОЕ" : "МОЙ ЯРЛЫК");
@@ -1427,7 +1465,10 @@
                         applyFocus(false);
                     }
                 });
-                a.addEventListener("click", () => playSelectSound());
+                a.addEventListener("click", () => {
+                    recordShortcutLaunch(item.id);
+                    playSelectSound();
+                });
 
                 carouselTrack.appendChild(a);
                 tileElements.push(a);
@@ -1468,8 +1509,21 @@
             fetch(BRIDGE + "/api/shortcuts?t=" + Date.now(), { cache: "no-store" })
                 .then(r => r.json())
                 .then(d => {
-                    if (d && d.ok && Array.isArray(d.items)) {
-                        customShortcuts = d.items;
+                    if (d && d.ok) {
+                        if (Array.isArray(d.items)) {
+                            customShortcuts = d.items;
+                        }
+                        if (d.last_used && typeof d.last_used === "object") {
+                            for (const [k, v] of Object.entries(d.last_used)) {
+                                const num = Number(v || 0);
+                                if (num > Number(shortcutLastUsed[k] || 0)) {
+                                    shortcutLastUsed[k] = num;
+                                }
+                            }
+                            try {
+                                localStorage.setItem("deckybird_shortcuts_last_used", JSON.stringify(shortcutLastUsed));
+                            } catch (_) {}
+                        }
                     }
                     renderCarousel(keepFocus);
                 })
@@ -1518,9 +1572,11 @@
                     addModal.classList.remove("open");
                     if (d && d.ok && d.item) {
                         customShortcuts.push(d.item);
+                        renderCarousel(false);
+                        const newIdx = tileElements.findIndex(el => el.dataset && el.dataset.shortcutId === d.item.id);
                         focusRow = 1;
-                        focusCol = BUILTIN_SHORTCUTS.length + customShortcuts.length - 1;
-                        renderCarousel(true);
+                        focusCol = newIdx >= 0 ? newIdx : Math.max(0, tileElements.length - 2);
+                        applyFocus(true);
                         setTimeout(() => loadShortcuts(true), 2000);
                     }
                 })
