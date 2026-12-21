@@ -327,6 +327,111 @@
         }
         .sys-item.hidden { display: none; }
 
+        .topbar-icon-btn {
+            position: relative;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.07);
+            color: #e2e8f0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            cursor: pointer;
+            padding: 0;
+            font-family: inherit;
+            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .topbar-icon-btn:hover, .topbar-icon-btn.focused {
+            background: rgba(26, 159, 255, 0.24);
+            border-color: var(--focus-ring);
+            color: #ffffff;
+            transform: scale(1.1);
+            box-shadow: 0 0 14px var(--focus-glow);
+        }
+        .topbar-icon-btn.hidden { display: none; }
+
+        .app-badge-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 22px;
+            padding: 0 3px;
+            border: 1.8px solid currentColor;
+            border-radius: 5px;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: -0.2px;
+            line-height: 1;
+        }
+
+        .update-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .update-wrap.hidden { display: none; }
+        .update-btn {
+            background: rgba(34, 139, 230, 0.22);
+            border-color: rgba(56, 189, 248, 0.55);
+            color: #7dd3fc;
+        }
+        .update-btn:hover, .update-btn.focused {
+            background: rgba(34, 139, 230, 0.4);
+            border-color: #38bdf8;
+            color: #ffffff;
+        }
+        .update-bubble {
+            position: absolute;
+            top: calc(100% + 9px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1d4ed8;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            padding: 4px 10px;
+            border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            z-index: 80;
+            animation: updateBubblePulse 2.4s ease-in-out infinite;
+        }
+        .update-bubble::before {
+            content: "";
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 9px;
+            height: 9px;
+            background: #1d4ed8;
+        }
+        @keyframes updateBubblePulse {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(2px); }
+        }
+
+        .update-progress-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            overflow: hidden;
+            margin: 6px 0 4px;
+        }
+        .update-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #1a9fff, #38bdf8);
+            transition: width 0.2s ease;
+        }
+
         .steam-btn {
             position: relative;
             width: 38px;
@@ -776,6 +881,23 @@
             </div>
 
             <div class="sys-tray">
+                <div class="update-wrap hidden" id="updateWrap">
+                    <button type="button" class="topbar-icon-btn update-btn" id="btnUpdate" title="Обновление доступно" data-desc="Загрузить и установить новую версию DeckyBird">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <circle cx="12" cy="12" r="9.5" fill="#1d9bf0" stroke="#7dd3fc" stroke-width="1.2"/>
+                            <path d="M12 16.2V8.2M8.6 11.4L12 8l3.4 3.4" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <span class="update-bubble" id="updateBubble">Обновление доступно</span>
+                </div>
+                <a class="topbar-icon-btn" id="btnWebApps" href="http://127.0.0.1:8406/webapps" title="Веб-приложения" data-desc="Установка и запуск сайтов как отдельных приложений">
+                    <span class="app-badge-icon">App</span>
+                </a>
+                <a class="topbar-icon-btn" id="btnExtensions" href="about:extensions" title="Расширения" data-desc="Блокировщики рекламы, переводчик видео VOT и пользовательские скрипты">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/>
+                    </svg>
+                </a>
                 <div class="sys-item" id="netItem" title="Сеть">
                     <span id="netIcon"></span>
                 </div>
@@ -806,16 +928,6 @@
             <div class="carousel-viewport" id="carouselViewport">
                 <div class="carousel-track" id="carouselTrack"></div>
             </div>
-
-            <!-- Action buttons above hints -->
-            <nav class="bottom-nav" id="bottomNav">
-                <a class="nav-pill" id="btnWebApps" href="http://127.0.0.1:8406/webapps" data-desc="Установка и запуск сайтов как отдельных приложений в Steam">Веб-приложения</a>
-                <a class="nav-pill" href="about:extensions" data-desc="Блокировщики рекламы, переводчик видео VOT и пользовательские скрипты">Расширения</a>
-                <button type="button" class="nav-pill" id="mincifryToggle" data-desc="Корневые сертификаты Минцифры для российских сайтов">
-                    <span class="status-dot" id="mincifryDot"></span>
-                    <span id="mincifryLabel">Минцифры: ВКЛ</span>
-                </button>
-            </nav>
         </main>
 
         <!-- Bottom Controller Hints (Gamepad by default, switches to Keyboard/Mouse dynamically) -->
@@ -894,6 +1006,21 @@
                 <button type="submit" class="m-btn primary" id="addSubmit">Добавить</button>
             </div>
         </form>
+    </div>
+
+    <!-- Update Progress Modal -->
+    <div class="modal-backdrop" id="updateModal">
+        <div class="modal">
+            <h2 id="updateModalTitle">Обновление DeckyBird</h2>
+            <p class="modal-note" id="updateModalText">Загрузка и установка обновления…</p>
+            <div class="update-progress-track">
+                <div class="update-progress-fill" id="updateProgressFill"></div>
+            </div>
+            <p class="modal-note" id="updateProgressMeta">0%</p>
+            <div class="modal-actions">
+                <button type="button" class="m-btn secondary" id="updateModalClose">Закрыть</button>
+            </div>
+        </div>
     </div>
 
     <script src="resource://ladybird/about-pages/sounds/sounds.js"></script>
@@ -1170,37 +1297,102 @@
                 .catch(() => {});
         }
 
-        // --- Mincifry Toggle ---
-        const mincifryBtn = document.getElementById("mincifryToggle");
-        const mincifryDot = document.getElementById("mincifryDot");
-        const mincifryLabel = document.getElementById("mincifryLabel");
+        // --- Version & Self-Updater (AppImage from MosHub only) ---
+        let deckyBirdVersion = "2026.51.2.1";
+        const updateWrap = document.getElementById("updateWrap");
+        const btnUpdate = document.getElementById("btnUpdate");
+        const updateBubble = document.getElementById("updateBubble");
+        const updateModal = document.getElementById("updateModal");
+        const updateModalTitle = document.getElementById("updateModalTitle");
+        const updateModalText = document.getElementById("updateModalText");
+        const updateProgressFill = document.getElementById("updateProgressFill");
+        const updateProgressMeta = document.getElementById("updateProgressMeta");
+        const updateModalClose = document.getElementById("updateModalClose");
+        let updatePollTimer = null;
 
-        let lastMincifryEnabled = true;
-        function renderMincifry(enabled, justChanged) {
-            lastMincifryEnabled = enabled;
-            if (enabled) {
-                mincifryDot.classList.remove("off");
-                mincifryLabel.textContent = tr(justChanged ? "Минцифры: ВКЛ (перезапуск)" : "Минцифры: ВКЛ");
-            } else {
-                mincifryDot.classList.add("off");
-                mincifryLabel.textContent = tr(justChanged ? "Минцифры: ВЫКЛ (перезапуск)" : "Минцифры: ВЫКЛ");
+        function syncVersion() {
+            fetch(BRIDGE + "/api/version")
+                .then(r => r.json())
+                .then(d => {
+                    if (d && d.ok && d.version) {
+                        deckyBirdVersion = d.version;
+                        if (focusRow === 0) applyFocus(true);
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function renderUpdateState(st) {
+            if (!st) return;
+            const showIcon = !!(st.eligible && st.available && !st.installed);
+            if (updateWrap) updateWrap.classList.toggle("hidden", !showIcon);
+            if (updateBubble) updateBubble.textContent = tr("Обновление доступно");
+            if (st.downloading || st.installed || st.error) {
+                const pct = Math.max(0, Math.min(100, Number(st.progress || 0)));
+                if (updateProgressFill) updateProgressFill.style.width = pct + "%";
+                if (st.installed) {
+                    if (updateModalTitle) updateModalTitle.textContent = tr("Обновление установлено");
+                    if (updateModalText) updateModalText.textContent = tr("Обновление будет завершено при перезапуске браузера.");
+                    if (updateProgressMeta) updateProgressMeta.textContent = "100%";
+                    if (updatePollTimer) { clearInterval(updatePollTimer); updatePollTimer = null; }
+                } else if (st.error && !st.downloading) {
+                    if (updateModalTitle) updateModalTitle.textContent = tr("Ошибка обновления");
+                    if (updateModalText) updateModalText.textContent = String(st.error);
+                    if (updatePollTimer) { clearInterval(updatePollTimer); updatePollTimer = null; }
+                } else {
+                    const gotMb = ((st.downloaded_bytes || 0) / (1024 * 1024)).toFixed(1);
+                    const totMb = st.total_bytes > 0 ? ((st.total_bytes || 0) / (1024 * 1024)).toFixed(1) : "?";
+                    if (updateModalTitle) updateModalTitle.textContent = tr("Обновление DeckyBird");
+                    if (updateModalText) updateModalText.textContent = tr("Загрузка и установка обновления…");
+                    if (updateProgressMeta) updateProgressMeta.textContent = `${pct}% (${gotMb} / ${totMb} MB)`;
+                }
             }
         }
 
-        function syncMincifry() {
-            fetch(BRIDGE + "/api/mincifry/status")
+        function syncUpdateStatus() {
+            fetch(BRIDGE + "/api/update/status")
                 .then(r => r.json())
-                .then(d => { if (d && typeof d.enabled === "boolean") renderMincifry(d.enabled, false); })
+                .then(d => renderUpdateState(d))
                 .catch(() => {});
         }
 
-        mincifryBtn.addEventListener("click", () => {
-            playSelectSound();
-            fetch(BRIDGE + "/api/mincifry/toggle", { method: "POST" })
-                .then(r => r.json())
-                .then(d => { if (d && typeof d.enabled === "boolean") renderMincifry(d.enabled, true); })
-                .catch(() => {});
-        });
+        if (btnUpdate) {
+            btnUpdate.addEventListener("click", () => {
+                playSelectSound();
+                if (updateModal) updateModal.classList.add("open");
+                if (updateModalTitle) updateModalTitle.textContent = tr("Обновление DeckyBird");
+                if (updateModalText) updateModalText.textContent = tr("Загрузка и установка обновления…");
+                if (updateProgressFill) updateProgressFill.style.width = "0%";
+                if (updateProgressMeta) updateProgressMeta.textContent = "0%";
+                fetch(BRIDGE + "/api/update/start", { method: "POST" })
+                    .then(r => r.json())
+                    .then(d => renderUpdateState(d.status || d))
+                    .catch(() => {});
+                if (!updatePollTimer) {
+                    updatePollTimer = setInterval(syncUpdateStatus, 250);
+                }
+            });
+        }
+        if (updateModalClose) {
+            updateModalClose.addEventListener("click", () => {
+                if (updateModal) updateModal.classList.remove("open");
+            });
+        }
+
+        // --- System On-Screen Keyboard (KDE Plasma Wayland / GNOME Wayland) ---
+        function notifyOsk(action) {
+            fetch(BRIDGE + "/api/osk/" + action, { method: "POST", keepalive: true }).catch(() => {});
+        }
+        function bindOskInput(el) {
+            if (!el) return;
+            el.addEventListener("focus", () => notifyOsk("show"));
+            el.addEventListener("click", () => notifyOsk("show"));
+            el.addEventListener("touchstart", () => notifyOsk("show"), { passive: true });
+            el.addEventListener("blur", () => notifyOsk("hide"));
+        }
+        bindOskInput(document.getElementById("searchInput"));
+        bindOskInput(document.getElementById("scName"));
+        bindOskInput(document.getElementById("scUrl"));
 
         // --- Shortcuts Carousel + Add Shortcut ---
         const carouselTrack = document.getElementById("carouselTrack");
@@ -1261,11 +1453,17 @@
             if (row === 0) {
                 const items = [];
                 if (langWrap && !langWrap.classList.contains("hidden")) items.push(langBtn);
-                items.push(searchForm, engineBtn, document.getElementById("steamBtn"));
+                items.push(searchForm, engineBtn);
+                if (updateWrap && !updateWrap.classList.contains("hidden")) items.push(btnUpdate);
+                const wBtn = document.getElementById("btnWebApps");
+                const eBtn = document.getElementById("btnExtensions");
+                if (wBtn) items.push(wBtn);
+                if (eBtn) items.push(eBtn);
+                items.push(document.getElementById("steamBtn"));
                 return items;
             }
             if (row === 1) return tileElements;
-            return Array.from(document.querySelectorAll("#bottomNav .nav-pill:not(.hidden)"));
+            return [];
         }
 
         function updateHeroForElement(el) {
@@ -1278,8 +1476,17 @@
                     heroDesc.textContent = tr("Открыть магазин и профиль Steam");
                 } else if (el === engineBtn) {
                     heroDesc.textContent = tr("Переключение поисковой системы ({name})").replace("{name}", activeEngine.name);
+                } else if (el === document.getElementById("btnWebApps")) {
+                    heroTitle.textContent = tr("Веб-приложения");
+                    heroDesc.textContent = tr("Установка и запуск сайтов как отдельных приложений");
+                } else if (el === document.getElementById("btnExtensions")) {
+                    heroTitle.textContent = tr("Расширения");
+                    heroDesc.textContent = tr("Блокировщики рекламы, переводчик видео VOT и пользовательские скрипты");
+                } else if (el === btnUpdate) {
+                    heroTitle.textContent = tr("Обновление доступно");
+                    heroDesc.textContent = tr("Загрузить и установить новую версию DeckyBird");
                 } else {
-                    heroDesc.textContent = tr("Браузер для SteamOS и Steam Deck");
+                    heroDesc.textContent = tr("Веб-браузер с поддержкой контроллера. Версия - {v}").replace("{v}", deckyBirdVersion);
                 }
                 root.style.setProperty("--hero-a", "#1b2838");
                 root.style.setProperty("--hero-b", "#101926");
@@ -2000,7 +2207,7 @@
                         i18nDict = d.dict;
                         applyStartpageI18n();
                         searchInput.placeholder = tr("Поиск в {name} или введите адрес...").replace("{name}", activeEngine.name);
-                        renderMincifry(lastMincifryEnabled, false);
+                        if (updateBubble) updateBubble.textContent = tr("Обновление доступно");
                         renderCarousel(true);
                         applyFocus(true);
                     }
@@ -2060,9 +2267,10 @@
             syncAppearance();
             syncI18n().finally(() => {
                 syncSearchEngine();
+                syncVersion();
                 syncSystemStatus();
                 syncSteamAvatar();
-                syncMincifry();
+                syncUpdateStatus();
                 loadShortcuts(true);
             });
         }

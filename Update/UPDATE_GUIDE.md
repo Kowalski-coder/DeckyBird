@@ -33,6 +33,8 @@ cd Update
 ```
 *(Где `1` — номер нашей ревизии; если вы обновляете модули повторно на том же оригинале, укажите `2`, `3` и т.д.)*
 
+> **Важно при пересборке `deckybird-ui-hook.so` и `deckybird-i18n.so`:** всегда компилируйте их с флагом **`-DQT_NO_VERSION_TAGGING`**, иначе `libQt6Core.so.6` внутри AppImage (Ubuntu 24.04) откажется загружать хуки из-за отсутствующего тега `Qt_6.12` (или другой версии Qt с хоста). Скрипт `scripts/build-appimage.sh` теперь автоматически проверяет `.so` через `readelf -V` и прерывает сборку при обнаружении `Qt_6.x`.
+
 Скрипт:
 1. Берёт оригинал из `Update/Original/`.
 2. Подкладывает модули из `modules/` (`controller`, `torrent`, `certs`, `decky-bridge`, `i18n`, `startpage`, `defaults`) и оверлей из `overlay/` (`AppRun`, `.desktop`, логотип).

@@ -523,6 +523,8 @@
 
             // --- DeckyBird Preinstalled Extensions & Userscripts ---
             let currentState = null;
+            let mincifryEnabled = true;
+            let mincifryRestartRequired = false;
 
             function showStatus(msg, isErr = false) {
                 usStatus.textContent = msg;
@@ -543,8 +545,17 @@
             async function loadDeckyState() {
                 await i18nReady;
                 try {
-                    const res = await fetch(`${BRIDGE}/api/ext/state`);
+                    const [res, mcRes] = await Promise.all([
+                        fetch(`${BRIDGE}/api/ext/state`),
+                        fetch(`${BRIDGE}/api/mincifry/status`).catch(() => null),
+                    ]);
                     currentState = await res.json();
+                    if (mcRes && mcRes.ok) {
+                        const mc = await mcRes.json();
+                        if (mc && typeof mc.enabled === "boolean") {
+                            mincifryEnabled = mc.enabled;
+                        }
+                    }
                     autoupdateToggle.checked = currentState.autoupdate_enabled !== false;
                     renderDeckyState();
                 } catch (e) {
@@ -598,6 +609,41 @@
                         options.classList.remove("hidden");
                         options.addEventListener("click", () => openBuiltinSettings(id, ext));
                     }
+
+                    preinstalledElement.append(row);
+                }
+
+                // Mintsyfry root certificates toggle inside Preinstalled section
+                {
+                    const row = template.content.cloneNode(true).querySelector(".extension");
+                    row.dataset.id = "mincifry";
+                    row.querySelector(".extension-permissions").classList.add("hidden");
+                    row.querySelector(".extension-remove").classList.add("hidden");
+
+                    const nameEl = row.querySelector(".extension-name");
+                    nameEl.textContent = tr("Сертификаты Минцифры");
+                    const badge = document.createElement("span");
+                    badge.className = "extension-badge";
+                    badge.textContent = tr("Preinstalled");
+                    nameEl.appendChild(badge);
+
+                    const detail = mincifryRestartRequired
+                        ? tr(mincifryEnabled ? "Включено (требуется перезапуск)" : "Отключено (требуется перезапуск)")
+                        : tr(mincifryEnabled ? "Активно" : "Отключено");
+                    row.querySelector(".extension-detail").textContent = detail;
+                    row.querySelector(".extension-state").textContent = tr("Корневые сертификаты Минцифры для российских сайтов");
+
+                    const enabled = row.querySelector(".extension-enabled");
+                    enabled.checked = !!mincifryEnabled;
+                    enabled.addEventListener("change", async () => {
+                        const r = await fetch(`${BRIDGE}/api/mincifry/toggle`, { method: "POST" });
+                        const d = await r.json();
+                        if (d && typeof d.enabled === "boolean") {
+                            mincifryEnabled = d.enabled;
+                            mincifryRestartRequired = true;
+                        }
+                        renderDeckyState();
+                    });
 
                     preinstalledElement.append(row);
                 }

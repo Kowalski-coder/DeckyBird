@@ -10,13 +10,18 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QGuiApplication>
+#include <QInputMethod>
+#include <QInputMethodEvent>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPointer>
 #include <QPointingDevice>
 #include <QProcess>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QString>
@@ -454,6 +459,35 @@ public:
         }
         auto* w = static_cast<QWidget*>(watched);
         switch (event->type()) {
+            case QEvent::InputMethod: {
+                if (is_gamescope_mode()) break;
+                auto* ime = static_cast<QInputMethodEvent*>(event);
+                QString committed = ime->commitString();
+                if (!committed.isEmpty()) {
+                    for (int i = 0; i < committed.size(); ++i) {
+                        QChar ch = committed.at(i);
+                        int key = 0;
+                        QString txt(ch);
+                        if (ch == QLatin1Char('\n') || ch == QLatin1Char('\r')) {
+                            key = Qt::Key_Return;
+                            txt = QStringLiteral("\r");
+                        } else if (ch == QLatin1Char('\b')) {
+                            key = Qt::Key_Backspace;
+                            txt.clear();
+                        } else if (ch == QLatin1Char('\t')) {
+                            key = Qt::Key_Tab;
+                            txt = QStringLiteral("\t");
+                        }
+                        QKeyEvent kp(QEvent::KeyPress, key, Qt::NoModifier, txt);
+                        QKeyEvent kr(QEvent::KeyRelease, key, Qt::NoModifier, txt);
+                        QCoreApplication::sendEvent(w, &kp);
+                        QCoreApplication::sendEvent(w, &kr);
+                    }
+                    ime->accept();
+                    return true;
+                }
+                break;
+            }
             case QEvent::TouchBegin: {
                 auto* te = static_cast<QTouchEvent*>(event);
                 if (te->points().size() == 1) {
@@ -593,6 +627,151 @@ public:
     }
 };
 
+static bool read_update_state(QJsonObject& out) {
+    QFile f(QStringLiteral("/dev/shm/deckybird_update_state.json"));
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    if (!doc.isObject()) return false;
+    out = doc.object();
+    return true;
+}
+
+static bool is_update_available() {
+    QJsonObject st;
+    if (!read_update_state(st)) return false;
+    return st.value(QStringLiteral("available")).toBool(false) &&
+           !st.value(QStringLiteral("installed")).toBool(false);
+}
+
+static QJsonObject http_request_bridge(const QByteArray& method, const QByteArray& path) {
+    int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return {};
+    struct timeval tv{2, 0};
+    ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(8406);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (::connect(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0) {
+        ::close(fd);
+        return {};
+    }
+    QByteArray req = method + " " + path + " HTTP/1.1\r\n"
+                     "Host: 127.0.0.1:8406\r\n"
+                     "Connection: close\r\n";
+    if (method == "POST") {
+        req += "Content-Length: 0\r\n";
+    }
+    req += "\r\n";
+    ::send(fd, req.constData(), static_cast<size_t>(req.size()), 0);
+    QByteArray resp;
+    char buf[4096];
+    ssize_t n;
+    while ((n = ::recv(fd, buf, sizeof(buf), 0)) > 0) {
+        resp.append(buf, static_cast<qsizetype>(n));
+    }
+    ::close(fd);
+    int idx = resp.indexOf("\r\n\r\n");
+    if (idx < 0) return {};
+    QJsonDocument doc = QJsonDocument::fromJson(resp.mid(idx + 4));
+    return doc.isObject() ? doc.object() : QJsonObject{};
+}
+
+static void start_self_update_ui(QWidget* parent) {
+    http_request_bridge("POST", "/api/update/start");
+
+    auto* dlg = new QProgressDialog(
+        QString::fromUtf8("Загрузка и установка обновления DeckyBird…"),
+        QString::fromUtf8("Скрыть"),
+        0, 100, parent
+    );
+    dlg->setWindowTitle(QString::fromUtf8("Обновление DeckyBird"));
+    dlg->setWindowModality(Qt::WindowModal);
+    dlg->setAutoClose(false);
+    dlg->setAutoReset(false);
+    dlg->setMinimumDuration(0);
+    dlg->setValue(0);
+    dlg->show();
+
+    auto* timer = new QTimer(dlg);
+    timer->setInterval(250);
+    QObject::connect(timer, &QTimer::timeout, dlg, [dlg, timer]() {
+        QJsonObject st;
+        if (!read_update_state(st)) return;
+        int pct = st.value(QStringLiteral("progress")).toInt(0);
+        qint64 got = static_cast<qint64>(st.value(QStringLiteral("downloaded_bytes")).toDouble(0));
+        qint64 tot = static_cast<qint64>(st.value(QStringLiteral("total_bytes")).toDouble(0));
+        bool installed = st.value(QStringLiteral("installed")).toBool(false);
+        bool downloading = st.value(QStringLiteral("downloading")).toBool(false);
+        QString err = st.value(QStringLiteral("error")).toString();
+
+        dlg->setValue(pct);
+        if (tot > 0) {
+            dlg->setLabelText(QString::fromUtf8("Загрузка обновления: %1% (%2 / %3 МБ)…")
+                .arg(pct)
+                .arg(got / (1024.0 * 1024.0), 0, 'f', 1)
+                .arg(tot / (1024.0 * 1024.0), 0, 'f', 1));
+        }
+
+        if (installed) {
+            timer->stop();
+            QWidget* p = dlg->parentWidget();
+            dlg->close();
+            dlg->deleteLater();
+            QMessageBox::information(
+                p,
+                QString::fromUtf8("Обновление DeckyBird"),
+                QString::fromUtf8("Обновление успешно загружено и установлено.\nОно будет завершено при перезапуске браузера.")
+            );
+        } else if (!err.isEmpty() && !downloading) {
+            timer->stop();
+            QWidget* p = dlg->parentWidget();
+            dlg->close();
+            dlg->deleteLater();
+            QMessageBox::warning(
+                p,
+                QString::fromUtf8("Ошибка обновления"),
+                QString::fromUtf8("Не удалось загрузить обновление:\n%1").arg(err)
+            );
+        }
+    });
+    timer->start();
+}
+
+static void ensure_osk_poll_timer() {
+    static bool started = false;
+    if (started || is_gamescope_mode()) return;
+    QCoreApplication* app = QCoreApplication::instance();
+    if (!app) return;
+    started = true;
+
+    auto* timer = new QTimer(app);
+    timer->setInterval(120);
+    auto last_cmd = std::make_shared<QByteArray>();
+    QObject::connect(timer, &QTimer::timeout, app, [last_cmd]() {
+        QFile f(QStringLiteral("/dev/shm/deckybird_osk_cmd"));
+        if (!f.open(QIODevice::ReadOnly)) return;
+        QByteArray content = f.readAll().trimmed();
+        if (content.isEmpty() || content == *last_cmd) return;
+        *last_cmd = content;
+        QInputMethod* im = QGuiApplication::inputMethod();
+        if (!im) return;
+        if (content.startsWith("show:")) {
+            if (QWidget* fw = QApplication::focusWidget()) {
+                if (is_web_content_view(fw)) {
+                    fw->setAttribute(Qt::WA_InputMethodEnabled, true);
+                }
+            }
+            im->update(Qt::ImEnabled | Qt::ImCursorRectangle);
+            im->show();
+        } else if (content.startsWith("hide:")) {
+            im->hide();
+        }
+    });
+    timer->start();
+}
+
 static void ensure_touch_scroll_installed() {
     static bool installed = false;
     if (installed) return;
@@ -600,6 +779,7 @@ static void ensure_touch_scroll_installed() {
         installed = true;
         app->installEventFilter(new TouchScrollFilter(app));
     }
+    ensure_osk_poll_timer();
 }
 
 static void hide_update_actions(QMenu* menu) {
@@ -670,13 +850,24 @@ static void inject_ladybird_menu_actions(QMenu* menu) {
         open_deckybird_url(QStringLiteral("http://127.0.0.1:8404/"));
     });
 
+    auto* act_update = new QAction(QString::fromUtf8("Обновление доступно"), menu);
+    act_update->setVisible(is_update_available());
+    QObject::connect(menu, &QMenu::aboutToShow, menu, [act_update]() {
+        act_update->setVisible(is_update_available());
+    });
+    QObject::connect(act_update, &QAction::triggered, menu, [menu]() {
+        start_self_update_ui(menu->parentWidget() ? menu->parentWidget()->window() : QApplication::activeWindow());
+    });
+
     if (anchor) {
+        menu->insertAction(anchor, act_update);
         menu->insertAction(anchor, act_create_webapp);
         menu->insertAction(anchor, act_webapps);
         menu->insertAction(anchor, act_torrentbird);
         menu->insertAction(anchor, sep);
     } else {
         menu->addAction(sep);
+        menu->addAction(act_update);
         menu->addAction(act_create_webapp);
         menu->addAction(act_webapps);
         menu->addAction(act_torrentbird);
@@ -742,17 +933,30 @@ static void inject_page_context_menu_actions(QMenu* menu) {
 
     QString cur_url, cur_title;
     extract_current_page_info(menu->parentWidget(), cur_url, cur_title);
-    if (is_internal_browser_url(cur_url) || cur_url.isEmpty()) return;
+
+    bool has_translate = !(is_internal_browser_url(cur_url) || cur_url.isEmpty());
+    bool has_update = is_update_available();
+    if (!has_translate && !has_update) return;
 
     auto* sep = new QAction(menu);
     sep->setSeparator(true);
-    auto* act_translate = new QAction(QStringLiteral("Translate"), menu);
-    QObject::connect(act_translate, &QAction::triggered, menu, [cur_url]() {
-        trigger_in_place_translate(cur_url);
-    });
-
     menu->addAction(sep);
-    menu->addAction(act_translate);
+
+    if (has_translate) {
+        auto* act_translate = new QAction(QStringLiteral("Translate"), menu);
+        QObject::connect(act_translate, &QAction::triggered, menu, [cur_url]() {
+            trigger_in_place_translate(cur_url);
+        });
+        menu->addAction(act_translate);
+    }
+
+    if (has_update) {
+        auto* act_update = new QAction(QString::fromUtf8("Обновление доступно"), menu);
+        QObject::connect(act_update, &QAction::triggered, menu, [menu]() {
+            start_self_update_ui(menu->parentWidget() ? menu->parentWidget()->window() : QApplication::activeWindow());
+        });
+        menu->addAction(act_update);
+    }
 }
 
 static void ensure_deckybird_desktop_file_name() {
@@ -788,8 +992,13 @@ void _ZN7QWidget10setVisibleEb(void* self, bool visible) {
         ensure_touch_scroll_installed();
         if (self) {
             QWidget* w = reinterpret_cast<QWidget*>(self);
-            if (is_web_content_view(w) && !w->testAttribute(Qt::WA_AcceptTouchEvents)) {
-                w->setAttribute(Qt::WA_AcceptTouchEvents, true);
+            if (is_web_content_view(w)) {
+                if (!w->testAttribute(Qt::WA_AcceptTouchEvents)) {
+                    w->setAttribute(Qt::WA_AcceptTouchEvents, true);
+                }
+                if (!is_gamescope_mode() && !w->testAttribute(Qt::WA_InputMethodEnabled)) {
+                    w->setAttribute(Qt::WA_InputMethodEnabled, true);
+                }
             }
         }
     }

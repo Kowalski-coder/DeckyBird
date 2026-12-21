@@ -28,6 +28,26 @@ import urllib.request
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+try:
+    if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import deckybird_updater as updater
+except Exception:
+    updater = None
+
+OSK_CMD_SHM_PATH = "/dev/shm/deckybird_osk_cmd"
+
+
+def _write_osk_cmd(action: str) -> dict:
+    try:
+        ts_ms = int(time.time() * 1000)
+        with open(OSK_CMD_SHM_PATH + ".tmp", "w", encoding="utf-8") as f:
+            f.write(f"{action}:{ts_ms}\n")
+        os.replace(OSK_CMD_SHM_PATH + ".tmp", OSK_CMD_SHM_PATH)
+        return {"ok": True, "action": action}
+    except Exception as ex:
+        return {"ok": False, "error": str(ex)}
+
 PROXY_PORT = 8405
 CONTROL_PORT = 8406
 TORRENT_PORT = 8404
@@ -876,6 +896,14 @@ class ControlHandler(BaseHTTPRequestHandler):
                 self._send_bytes(404, "text/plain", b"")
         elif path == "/api/system/keyboard":
             self._send_json(200, open_steam_keyboard())
+        elif path == "/api/version":
+            ver = updater.get_current_version() if updater else (os.environ.get("DECKYBIRD_VERSION") or "0.0.0.0")
+            self._send_json(200, {"ok": True, "version": ver})
+        elif path == "/api/update/status":
+            if updater:
+                self._send_json(200, {"ok": True, **updater.get_status()})
+            else:
+                self._send_json(200, {"ok": True, "eligible": False, "available": False, "current_version": os.environ.get("DECKYBIRD_VERSION") or "0.0.0.0"})
         elif path == "/api/search-engine":
             self._send_json(200, get_active_search_engine())
         elif path == "/api/appearance":
@@ -1029,6 +1057,21 @@ class ControlHandler(BaseHTTPRequestHandler):
             self._send_json(200 if res.get("ok") else 500, res)
         elif path == "/api/system/keyboard":
             self._send_json(200, open_steam_keyboard())
+        elif path == "/api/osk/show":
+            self._send_json(200, _write_osk_cmd("show"))
+        elif path == "/api/osk/hide":
+            self._send_json(200, _write_osk_cmd("hide"))
+        elif path == "/api/update/check":
+            if updater:
+                self._send_json(200, {"ok": True, **updater.check_for_update()})
+            else:
+                self._send_json(200, {"ok": False, "eligible": False})
+        elif path == "/api/update/start":
+            if updater:
+                res = updater.start_update()
+                self._send_json(200 if res.get("ok") else 400, res)
+            else:
+                self._send_json(400, {"ok": False, "error": "updater_unavailable"})
         elif path == "/api/search-engine":
             body = self._read_json_body()
             self._send_json(200, set_active_search_engine(body.get("engine", "")))
@@ -1462,6 +1505,8 @@ def main():
     PAGE_SCRIPT_JS = find_page_script()
     BRAVE_TRANSLATE_JS = find_brave_translate_script()
     ext_mgr.start_autoupdate_loop()
+    if updater:
+        updater.init_updater()
 
     ctrl_server = ThreadingHTTPServer(("127.0.0.1", CONTROL_PORT), ControlHandler)
     proxy_server = ThreadingHTTPServer(("127.0.0.1", PROXY_PORT), SelectiveProxyHandler)

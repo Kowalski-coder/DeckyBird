@@ -72,6 +72,20 @@ fi
 echo "==> Installing DeckyBird modules..."
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/deckybird/certs" "$APPDIR/usr/share/deckybird/defaults" "$APPDIR/usr/share/deckywolf"
 
+BUILD_VERSION="${DECKYBIRD_VERSION:-}"
+if [ -z "$BUILD_VERSION" ] && [ -f "$ROOT_DIR/Update/DeckyBird/VERSION" ]; then
+    BUILD_VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/Update/DeckyBird/VERSION")"
+fi
+if [ -z "$BUILD_VERSION" ] && [ -f "$ROOT_DIR/Update/Original/VERSION" ]; then
+    BUILD_VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/Update/Original/VERSION").1"
+fi
+if [ -n "$BUILD_VERSION" ]; then
+    echo "$BUILD_VERSION" > "$APPDIR/usr/share/deckybird/VERSION"
+    if [ -f "$APPDIR/net.deckybird.DeckyBird.desktop" ]; then
+        sed -i "s|^Comment=.*|Comment=Веб-браузер с поддержкой контроллера. Версия - ${BUILD_VERSION}|" "$APPDIR/net.deckybird.DeckyBird.desktop"
+    fi
+fi
+
 if [ -f "$ROOT_DIR/modules/controller/deckybird-controller" ]; then
     cp -f "$ROOT_DIR/modules/controller/deckybird-controller" "$APPDIR/usr/bin/"
     chmod +x "$APPDIR/usr/bin/deckybird-controller"
@@ -101,6 +115,9 @@ if [ -f "$ROOT_DIR/modules/decky-bridge/deckybird-bridge.py" ]; then
     cp -f "$ROOT_DIR/modules/decky-bridge/deckybird-bridge.py" "$APPDIR/usr/bin/deckybird-bridge"
     chmod +x "$APPDIR/usr/bin/deckybird-bridge"
 fi
+if [ -f "$ROOT_DIR/modules/decky-bridge/deckybird_updater.py" ]; then
+    cp -f "$ROOT_DIR/modules/decky-bridge/deckybird_updater.py" "$APPDIR/usr/bin/deckybird_updater.py"
+fi
 
 if [ -f "$ROOT_DIR/modules/decky-bridge/decky_page_script.js" ]; then
     cp -f "$ROOT_DIR/modules/decky-bridge/decky_page_script.js" "$APPDIR/usr/share/deckybird/decky_page_script.js"
@@ -125,6 +142,10 @@ fi
 
 if [ -f "$ROOT_DIR/modules/ui-hook/deckybird-ui-hook.so" ]; then
     mkdir -p "$APPDIR/usr/lib"
+    if readelf -V "$ROOT_DIR/modules/ui-hook/deckybird-ui-hook.so" 2>/dev/null | grep -qE "Qt_6\.[0-9]+"; then
+        echo "ERROR: deckybird-ui-hook.so contains versioned Qt_6.x symbol tag! Recompile with -DQT_NO_VERSION_TAGGING." >&2
+        exit 1
+    fi
     cp -f "$ROOT_DIR/modules/ui-hook/deckybird-ui-hook.so" "$APPDIR/usr/lib/deckybird-ui-hook.so"
 fi
 
@@ -153,6 +174,10 @@ if [ -d "$ROOT_DIR/modules/i18n/langs" ]; then
 fi
 if [ -f "$ROOT_DIR/modules/i18n/deckybird-i18n.so" ]; then
     mkdir -p "$APPDIR/usr/lib"
+    if readelf -V "$ROOT_DIR/modules/i18n/deckybird-i18n.so" 2>/dev/null | grep -qE "Qt_6\.[0-9]+"; then
+        echo "ERROR: deckybird-i18n.so contains versioned Qt_6.x symbol tag! Recompile with -DQT_NO_VERSION_TAGGING." >&2
+        exit 1
+    fi
     cp -f "$ROOT_DIR/modules/i18n/deckybird-i18n.so" "$APPDIR/usr/lib/deckybird-i18n.so"
 fi
 

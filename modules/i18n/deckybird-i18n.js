@@ -342,7 +342,45 @@
         "Disabled when Ladybird restarts.": "Будет отключено после перезапуска DeckyBird.",
         "Updates when Ladybird restarts.": "Обновится после перезапуска DeckyBird.",
         "Not running.": "Не запущено.",
-        "Bridge service unavailable.": "Сервис DeckyBird недоступен."
+        "Bridge service unavailable.": "Сервис DeckyBird недоступен.",
+
+        // Advanced ("Дополнительно") config variables (Ladybird 2026.51.2)
+        "Show WebContent process ID in tab titles": "Показывать ID процесса WebContent в заголовках вкладок",
+        "Append the active WebContent process ID to each tab title and tooltip.": "Добавлять идентификатор активного процесса WebContent к заголовку и подсказке каждой вкладки.",
+        "Show Debug menu": "Показывать меню отладки",
+        "Show the Debug menu, with tools for inspecting Ladybird itself.": "Показывать меню «Отладка» с инструментами для диагностики самого браузера.",
+        "Show tab performance monitor": "Показывать монитор производительности вкладок",
+        "Show Tab Performance Monitor": "Показывать монитор производительности вкладок",
+        "Show per-tab CPU, estimated owned memory, network rates and compositor frame rate in the toolbar.": "Отображать на панели инструментов загрузку ЦП, память, скорость сети и FPS композитора для каждой вкладки.",
+        "Vertical tab hover expansion delay": "Задержка раскрытия вертикальных вкладок при наведении",
+        "Delay in milliseconds before collapsed vertical tabs begin expanding on hover. Set to 0 to expand immediately.": "Задержка в миллисекундах перед раскрытием свёрнутых вертикальных вкладок при наведении. Укажите 0 для мгновенного раскрытия.",
+        "Vertical tab hover expansion animation duration": "Длительность анимации раскрытия вертикальных вкладок",
+        "Duration in milliseconds of the vertical tab hover expansion animation. Set to 0 to disable the animation.": "Длительность анимации раскрытия вертикальных вкладок при наведении в миллисекундах. Укажите 0, чтобы отключить анимацию.",
+        "Maximum disk cache size": "Максимальный размер дискового кэша",
+        "Limit the space used for the HTTP disk cache, in MiB.": "Ограничить объём дискового кэша HTTP (в МиБ).",
+        "Maximum connections per download": "Максимум подключений на одну загрузку",
+        "Download a file over up to this many parallel connections when the server supports byte ranges. Set to 1 to always download over a single connection.": "Загружать файл в указанное число параллельных потоков, если сервер поддерживает диапазоны байтов. Укажите 1 для загрузки в один поток.",
+        "Split downloads without server validators": "Разделять загрузки без валидаторов сервера",
+        "Allow multi-connection downloads even when the server sends no ETag or Last-Modified header, without which the browser cannot verify that every connection is being served the same file.": "Разрешать многопоточную загрузку, даже если сервер не передаёт ETag или Last-Modified (без них браузер не может проверить целостность файла между потоками).",
+        "Restart stalled download connections": "Перезапускать зависшие соединения загрузки",
+        "When one connection of a multi-connection download stops receiving data, drop it and request the rest of its byte range over a new connection.": "Если одно из соединений многопоточной загрузки перестаёт получать данные, сбросить его и запросить остаток диапазона через новое соединение.",
+        "Disable HDR surfaces": "Отключить HDR-поверхности",
+        "Draw HDR content into the page tone-mapped to SDR, instead of letting the window server show it in high dynamic range.": "Отображать HDR-содержимое с преобразованием в SDR вместо вывода в расширенном динамическом диапазоне через оконный сервер.",
+        "Offer to trust self-signed certificates": "Предлагать доверять самоподписанным сертификатам",
+        "When a site presents a self-signed certificate, ask whether to trust it until Ladybird is closed, instead of refusing to connect. Meant for local and development servers: on a public site, a self-signed certificate may mean someone is intercepting the connection.": "Если сайт предъявляет самоподписанный сертификат, спрашивать о доверии до закрытия браузера вместо отказа в подключении. Предназначено для локальных и тестовых серверов.",
+        "Offer to trust any certificate that fails verification": "Предлагать доверять любым недействительным сертификатам",
+        "Also ask for certificates that fail verification for any other reason, such as one that has expired, was issued for another site, or comes from an issuer Ladybird doesn't trust. Any of these may mean someone is intercepting the connection.": "Также запрашивать доверие для просроченных, выданных для другого сайта или недоверенных сертификатов. Любой из этих признаков может указывать на перехват соединения.",
+        "Allow unsigned extensions": "Разрешать неподписанные расширения",
+        "You’ll need to confirm each installation. Turn this off and restart Ladybird to block unsigned extensions.": "Каждую установку потребуется подтверждать вручную. Отключите этот параметр и перезапустите браузер, чтобы заблокировать неподписанные расширения.",
+        "Update check interval": "Интервал проверки обновлений",
+        "Minutes between update checks after the one at startup, at least 5.": "Интервал в минутах между проверками обновлений после запуска (минимум 5).",
+        "Show feedback button": "Показывать кнопку обратной связи",
+        "Auto": "Авто",
+        "UDP": "UDP",
+        "TLS": "TLS",
+        "HTTPS": "HTTPS",
+        "Update Available": "Обновление доступно",
+        "Обновление доступно": "Обновление доступно"
     };
 
     let ACTIVE_DICT = { "About Ladybird": "About DeckyBird" };
@@ -411,6 +449,17 @@
         }
     }
 
+    function hideFeedbackSection() {
+        const btn = document.getElementById("tab-button-feedback");
+        const panel = document.getElementById("tab-feedback");
+        if (btn) btn.style.display = "none";
+        if (panel) panel.style.display = "none";
+        if (btn && btn.classList.contains("active")) {
+            const first = document.getElementById("tab-button-appearance");
+            if (first) first.click();
+        }
+    }
+
     function syncRemoteDict() {
         fetch("http://127.0.0.1:8406/api/i18n/dict")
             .then(r => r.json())
@@ -449,6 +498,7 @@
     function init() {
         setupDownloadsShowInFolderHook();
         hideUpdateCheckControls();
+        hideFeedbackSection();
         translateNode(document.body || document.documentElement);
         if (document.title) document.title = translateStr(document.title);
         syncRemoteDict();

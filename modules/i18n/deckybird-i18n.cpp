@@ -132,6 +132,7 @@ static const TransEntry kTranslations[] = {
     {"About Ladybird", "О DeckyBird"},
     {"Check for Updates...", "Проверить обновления…"},
     {"Check for Updates…", "Проверить обновления…"},
+    {"Update Available", "Обновление доступно"},
     {"Open File...", "Открыть файл…"},
     {"Open File…", "Открыть файл…"},
     {"Save Page As...", "Сохранить страницу как…"},

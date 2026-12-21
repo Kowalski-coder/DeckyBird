@@ -29,7 +29,7 @@ FULL_VER="${ORIG_VER}.${FORK_REV}"
 mkdir -p "$OUT_DIR"
 echo "==> Сборка DeckyBird версии $FULL_VER из $(basename "$ORIG_PKG")..."
 
-"$ROOT_DIR/scripts/build-appimage.sh" "$ORIG_PKG" "DeckyBird.AppImage"
+DECKYBIRD_VERSION="$FULL_VER" "$ROOT_DIR/scripts/build-appimage.sh" "$ORIG_PKG" "DeckyBird.AppImage"
 mv -f "$ROOT_DIR/dist/DeckyBird.AppImage" "$OUT_DIR/DeckyBird.AppImage"
 chmod +x "$OUT_DIR/DeckyBird.AppImage"
 echo "$FULL_VER" > "$OUT_DIR/VERSION"

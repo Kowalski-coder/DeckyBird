@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=DeckyBird
-Comment=Ladybird-based browser tailored for SteamOS & Steam Deck
+Comment=Веб-браузер с поддержкой контроллера. Версия - 2026.51.2.1
 Exec=AppRun %U
 Icon=deckybird
 Categories=Network;WebBrowser;

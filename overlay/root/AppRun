@@ -13,6 +13,10 @@ export LD_LIBRARY_PATH="${CURRENTDIR}/usr/lib:${LD_LIBRARY_PATH:-}"
 export QT_PLUGIN_PATH="${CURRENTDIR}/usr/Qt6/plugins"
 export XDG_DATA_DIRS="${CURRENTDIR}/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export DECKYBIRD_I18N_DIR="${CURRENTDIR}/usr/share/deckybird/i18n"
+if [ -z "${DECKYBIRD_VERSION:-}" ] && [ -f "${CURRENTDIR}/usr/share/deckybird/VERSION" ]; then
+    DECKYBIRD_VERSION="$(tr -d '[:space:]' < "${CURRENTDIR}/usr/share/deckybird/VERSION")"
+    export DECKYBIRD_VERSION
+fi
 
 # Detect system or Steam language for DeckyBird UI localization
 if [ -z "${DECKYBIRD_LANG:-}" ]; then
@@ -219,7 +223,7 @@ if [ ! -f "${LADYBIRD_CONFIG_DIR}/Bookmarks.json" ] && [ -f "${CURRENTDIR}/usr/s
     cp -f "${CURRENTDIR}/usr/share/deckybird/defaults/Bookmarks.json" "${LADYBIRD_CONFIG_DIR}/Bookmarks.json"
 fi
 
-# Enforce DeckyBird policies in existing Settings.json (disable upstream update checks & welcome page)
+# Enforce DeckyBird policies in existing Settings.json (disable upstream update checks, welcome page, and lock Feedback settings)
 if [ -f "${LADYBIRD_CONFIG_DIR}/Settings.json" ]; then
     python3 -c "
 import json
@@ -235,6 +239,13 @@ try:
     feats = bn.setdefault('features', {})
     if feats.get('updateChecks') is not False:
         feats['updateChecks'] = False
+        changed = True
+    if d.get('crashReportSending') != 'never':
+        d['crashReportSending'] = 'never'
+        changed = True
+    cv = d.setdefault('configVariables', {})
+    if cv.get('ui.toolbar.show_feedback_button') is not False:
+        cv['ui.toolbar.show_feedback_button'] = False
         changed = True
     if changed:
         with open(p, 'w', encoding='utf-8') as f:
