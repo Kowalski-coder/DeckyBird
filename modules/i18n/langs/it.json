@@ -253,5 +253,10 @@
   "Auto": "Auto",
   "UDP": "UDP",
   "TLS": "TLS",
-  "HTTPS": "HTTPS"
+  "HTTPS": "HTTPS",
+  "Сертификаты Минцифры": "Certificati Mintsifry",
+  "Активно": "Attivo",
+  "Отключено": "Disattivato",
+  "Включено (требуется перезапуск)": "Attivato (riavvio richiesto)",
+  "Отключено (требуется перезапуск)": "Disattivato (riavvio richiesto)"
 }

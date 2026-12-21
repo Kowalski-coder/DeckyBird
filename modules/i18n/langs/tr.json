@@ -241,5 +241,10 @@
   "Auto": "Auto",
   "UDP": "UDP",
   "TLS": "TLS",
-  "HTTPS": "HTTPS"
+  "HTTPS": "HTTPS",
+  "Сертификаты Минцифры": "Mintsifry Sertifikaları",
+  "Активно": "Etkin",
+  "Отключено": "Devre dışı",
+  "Включено (требуется перезапуск)": "Etkin (yeniden başlatma gerekli)",
+  "Отключено (требуется перезапуск)": "Devre dışı (yeniden başlatma gerekli)"
 }
