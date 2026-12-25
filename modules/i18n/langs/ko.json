@@ -172,7 +172,6 @@
   "Preinstalled": "기본 설치됨",
   "Installed": "설치됨",
   "No extensions installed.": "설치된 확장 프로그램이 없습니다.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "확장 프로그램은 비공개 창에서 실행되지 않습니다. 신뢰할 수 있는 파일에서만 설치하세요.",
   "Auto-update userscripts": "스크립트 자동 업데이트",
   "Check for updates": "업데이트 확인",
   "+ New script": "+ 새 스크립트",
@@ -246,5 +245,14 @@
   "Активно": "활성",
   "Отключено": "비활성",
   "Включено (требуется перезапуск)": "활성화됨 (재시작 필요)",
-  "Отключено (требуется перезапуск)": "비활성화됨 (재시작 필요)"
+  "Отключено (требуется перезапуск)": "비활성화됨 (재시작 필요)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "확장 프로그램은 허용한 경우에만 프라이빗 창에서 실행됩니다. 신뢰할 수 있는 파일의 확장 프로그램만 설치하세요. 확장 프로그램은 접근할 수 있는 페이지를 읽고 변경할 수 있습니다.",
+  "Run in private windows": "프라이빗 창에서 실행",
+  "Allows the extension to see and change what you do in private windows.": "확장 프로그램이 프라이빗 창에서의 활동을 보고 변경할 수 있도록 허용합니다.",
+  "This extension doesn’t support private windows.": "이 확장 프로그램은 프라이빗 창을 지원하지 않습니다.",
+  "Unavailable because the extension can’t be read.": "확장 프로그램을 읽을 수 없어 사용할 수 없습니다.",
+  "Review…": "검토…",
+  "Keep a process ready for new tabs": "새 탭을 위한 프로세스 대기 유지",
+  "Opens new tabs faster, but uses more memory.": "새 탭을 더 빠르게 열지만 메모리를 더 많이 사용합니다.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "게임패드로 브라우저 제어: 커서, 클릭, 스크롤 및 단축키."
 }

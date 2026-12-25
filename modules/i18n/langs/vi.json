@@ -146,7 +146,6 @@
   "Preinstalled": "Cài đặt sẵn",
   "Installed": "Đã cài đặt",
   "No extensions installed.": "Chưa cài đặt tiện ích nào.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Tiện ích không chạy trong cửa sổ riêng tư. Chỉ cài đặt từ các tệp đáng tin cậy.",
   "Auto-update userscripts": "Tự động cập nhật tập lệnh",
   "Check for updates": "Kiểm tra cập nhật",
   "+ New script": "+ Tập lệnh mới",
@@ -220,5 +219,14 @@
   "Активно": "Đang hoạt động",
   "Отключено": "Đã tắt",
   "Включено (требуется перезапуск)": "Đã bật (cần khởi động lại)",
-  "Отключено (требуется перезапуск)": "Đã tắt (cần khởi động lại)"
+  "Отключено (требуется перезапуск)": "Đã tắt (cần khởi động lại)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Tiện ích mở rộng chỉ chạy trong cửa sổ riêng tư khi bạn cho phép. Chỉ cài đặt tiện ích từ tệp bạn tin cậy: tiện ích có thể đọc và thay đổi các trang mà nó có quyền truy cập.",
+  "Run in private windows": "Chạy trong cửa sổ riêng tư",
+  "Allows the extension to see and change what you do in private windows.": "Cho phép tiện ích xem và thay đổi những gì bạn làm trong cửa sổ riêng tư.",
+  "This extension doesn’t support private windows.": "Tiện ích này không hỗ trợ cửa sổ riêng tư.",
+  "Unavailable because the extension can’t be read.": "Không khả dụng vì không thể đọc tiện ích.",
+  "Review…": "Xem lại…",
+  "Keep a process ready for new tabs": "Giữ sẵn một tiến trình cho thẻ mới",
+  "Opens new tabs faster, but uses more memory.": "Mở thẻ mới nhanh hơn nhưng tốn nhiều bộ nhớ hơn.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Điều khiển trình duyệt bằng tay cầm: con trỏ, nhấp chuột, cuộn và phím tắt."
 }

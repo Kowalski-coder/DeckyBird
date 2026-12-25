@@ -146,7 +146,6 @@
   "Preinstalled": "Forudinstalleret",
   "Installed": "Installeret",
   "No extensions installed.": "Ingen udvidelser installeret.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Udvidelser kører ikke i private vinduer. Installer kun udvidelser fra filer, du stoler på.",
   "Auto-update userscripts": "Opdater scripts automatisk",
   "Check for updates": "Søg efter opdateringer",
   "+ New script": "+ Nyt script",
@@ -220,5 +219,14 @@
   "Активно": "Aktiv",
   "Отключено": "Deaktiveret",
   "Включено (требуется перезапуск)": "Aktiveret (genstart påkrævet)",
-  "Отключено (требуется перезапуск)": "Deaktiveret (genstart påkrævet)"
+  "Отключено (требуется перезапуск)": "Deaktiveret (genstart påkrævet)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Udvidelser kører kun i private vinduer, hvis du tillader det. Installer kun udvidelser fra filer, du stoler på: en udvidelse kan læse og ændre de sider, den har adgang til.",
+  "Run in private windows": "Kør i private vinduer",
+  "Allows the extension to see and change what you do in private windows.": "Tillader udvidelsen at se og ændre, hvad du gør i private vinduer.",
+  "This extension doesn’t support private windows.": "Denne udvidelse understøtter ikke private vinduer.",
+  "Unavailable because the extension can’t be read.": "Ikke tilgængelig, fordi udvidelsen ikke kan læses.",
+  "Review…": "Gennemgå…",
+  "Keep a process ready for new tabs": "Hold en proces klar til nye faner",
+  "Opens new tabs faster, but uses more memory.": "Åbner nye faner hurtigere, men bruger mere hukommelse.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Styr browseren med en gamepad: markør, klik, rulning og genvejstaster."
 }

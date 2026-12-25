@@ -210,7 +210,6 @@
   "Preinstalled": "Préinstallé",
   "Installed": "Installées",
   "No extensions installed.": "Aucune extension installée.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Les extensions ne s’exécutent pas en navigation privée. N’installez que des extensions provenant de fichiers de confiance.",
   "Auto-update userscripts": "Mise à jour auto des scripts",
   "Check for updates": "Rechercher des mises à jour",
   "+ New script": "+ Nouveau script",
@@ -284,5 +283,14 @@
   "Активно": "Actif",
   "Отключено": "Désactivé",
   "Включено (требуется перезапуск)": "Activé (redémarrage requis)",
-  "Отключено (требуется перезапуск)": "Désactivé (redémarrage requis)"
+  "Отключено (требуется перезапуск)": "Désactivé (redémarrage requis)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Les extensions ne s’exécutent dans les fenêtres privées que si vous l’autorisez. N’installez que des extensions provenant de fichiers de confiance : une extension peut lire et modifier les pages auxquelles elle a accès.",
+  "Run in private windows": "Exécuter dans les fenêtres privées",
+  "Allows the extension to see and change what you do in private windows.": "Permet à l’extension de voir et de modifier votre activité dans les fenêtres privées.",
+  "This extension doesn’t support private windows.": "Cette extension ne prend pas en charge les fenêtres privées.",
+  "Unavailable because the extension can’t be read.": "Indisponible car l’extension ne peut pas être lue.",
+  "Review…": "Examiner…",
+  "Keep a process ready for new tabs": "Garder un processus prêt pour les nouveaux onglets",
+  "Opens new tabs faster, but uses more memory.": "Ouvre les nouveaux onglets plus rapidement, mais utilise plus de mémoire.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Contrôler le navigateur à la manette : curseur, clics, défilement et raccourcis."
 }

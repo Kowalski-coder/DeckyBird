@@ -146,7 +146,6 @@
   "Preinstalled": "Förinstallerat",
   "Installed": "Installerade",
   "No extensions installed.": "Inga tillägg installerade.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Tillägg körs inte i privata fönster. Installera bara tillägg från betrodda filer.",
   "Auto-update userscripts": "Uppdatera skript automatiskt",
   "Check for updates": "Sök efter uppdateringar",
   "+ New script": "+ Nytt skript",
@@ -220,5 +219,14 @@
   "Активно": "Aktiv",
   "Отключено": "Inaktiverad",
   "Включено (требуется перезапуск)": "Aktiverad (omstart krävs)",
-  "Отключено (требуется перезапуск)": "Inaktiverad (omstart krävs)"
+  "Отключено (требуется перезапуск)": "Inaktiverad (omstart krävs)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Tillägg körs i privata fönster endast om du tillåter det. Installera bara tillägg från filer du litar på: ett tillägg kan läsa och ändra de sidor det har åtkomst till.",
+  "Run in private windows": "Kör i privata fönster",
+  "Allows the extension to see and change what you do in private windows.": "Låter tillägget se och ändra vad du gör i privata fönster.",
+  "This extension doesn’t support private windows.": "Det här tillägget stöder inte privata fönster.",
+  "Unavailable because the extension can’t be read.": "Inte tillgängligt eftersom tillägget inte kan läsas.",
+  "Review…": "Granska…",
+  "Keep a process ready for new tabs": "Håll en process redo för nya flikar",
+  "Opens new tabs faster, but uses more memory.": "Öppnar nya flikar snabbare, men använder mer minne.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Styr webbläsaren med en handkontroll: pekare, klick, rullning och snabbkommandon."
 }

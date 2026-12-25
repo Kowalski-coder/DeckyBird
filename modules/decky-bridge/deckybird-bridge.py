@@ -48,6 +48,44 @@ def _write_osk_cmd(action: str) -> dict:
     except Exception as ex:
         return {"ok": False, "error": str(ex)}
 
+
+def _sync_controller_daemon(enabled: bool):
+    """Start or stop deckybird-controller to match DeckyBird Input extension state."""
+    if not enabled or os.environ.get("DECKYBIRD_NO_CONTROLLER") == "1":
+        try:
+            subprocess.run(["pkill", "-f", "decky.*-controller"], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+        try:
+            with open("/dev/shm/deckybird_ctrl_lmb", "wb") as f:
+                f.write(b"0")
+        except Exception:
+            pass
+        return
+
+    # Check if already running
+    try:
+        res = subprocess.run(["pgrep", "-f", "decky.*-controller"], check=False,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if res.returncode == 0:
+            return
+    except Exception:
+        pass
+
+    candidates = [
+        os.environ.get("DECKYBIRD_CONTROLLER_BIN", ""),
+        os.path.join(SCRIPT_DIR, "deckybird-controller"),
+        os.path.join(SCRIPT_DIR, "..", "bin", "deckybird-controller"),
+    ]
+    ctrl_bin = next((c for c in candidates if c and os.path.isfile(c) and os.access(c, os.X_OK)), "")
+    if ctrl_bin:
+        try:
+            subprocess.Popen([ctrl_bin], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except Exception:
+            pass
+
 PROXY_PORT = 8405
 CONTROL_PORT = 8406
 TORRENT_PORT = 8404
@@ -1127,7 +1165,12 @@ class ControlHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, **cfg})
         elif path == "/api/ext/toggle":
             body = self._read_json_body()
-            self._send_json(200, ext_mgr.toggle_extension(body.get("id", ""), body.get("enabled", True)))
+            ext_id = body.get("id", "")
+            enabled = bool(body.get("enabled", True))
+            res = ext_mgr.toggle_extension(ext_id, enabled)
+            if ext_id == "deckybird-input" and res.get("ok"):
+                _sync_controller_daemon(enabled)
+            self._send_json(200, res)
         elif path == "/api/ext/config":
             body = self._read_json_body()
             self._send_json(200, ext_mgr.update_extension_config(body.get("id", ""), body))

@@ -136,7 +136,6 @@
   "Preinstalled": "Preinstalled",
   "Installed": "Installed",
   "No extensions installed.": "No extensions installed.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.",
   "Auto-update userscripts": "Auto-update userscripts",
   "Check for updates": "Check for updates",
   "+ New script": "+ New script",
@@ -210,5 +209,14 @@
   "Активно": "Active",
   "Отключено": "Disabled",
   "Включено (требуется перезапуск)": "Enabled (restart required)",
-  "Отключено (требуется перезапуск)": "Disabled (restart required)"
+  "Отключено (требуется перезапуск)": "Disabled (restart required)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.",
+  "Run in private windows": "Run in private windows",
+  "Allows the extension to see and change what you do in private windows.": "Allows the extension to see and change what you do in private windows.",
+  "This extension doesn’t support private windows.": "This extension doesn’t support private windows.",
+  "Unavailable because the extension can’t be read.": "Unavailable because the extension can’t be read.",
+  "Review…": "Review…",
+  "Keep a process ready for new tabs": "Keep a process ready for new tabs",
+  "Opens new tabs faster, but uses more memory.": "Opens new tabs faster, but uses more memory.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Control the browser with a gamepad: cursor, clicks, scrolling, and hotkeys."
 }

@@ -183,7 +183,6 @@
   "Preinstalled": "预装",
   "Installed": "已安装",
   "No extensions installed.": "未安装扩展程序。",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "扩展程序不会在无痕窗口中运行。请仅从受信任的文件安装扩展程序。",
   "Auto-update userscripts": "自动更新脚本",
   "Check for updates": "检查更新",
   "+ New script": "+ 新建脚本",
@@ -257,5 +256,14 @@
   "Активно": "已启用",
   "Отключено": "已禁用",
   "Включено (требуется перезапуск)": "已启用（需要重启）",
-  "Отключено (требуется перезапуск)": "已禁用（需要重启）"
+  "Отключено (требуется перезапуск)": "已禁用（需要重启）",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "仅在您允许的情况下，扩展程序才会在隐私窗口中运行。请仅从您信任的文件安装扩展程序：扩展程序可能会读取和更改其有权访问的页面。",
+  "Run in private windows": "在隐私窗口中运行",
+  "Allows the extension to see and change what you do in private windows.": "允许扩展程序查看和更改您在隐私窗口中的操作。",
+  "This extension doesn’t support private windows.": "此扩展程序不支持隐私窗口。",
+  "Unavailable because the extension can’t be read.": "无法读取该扩展程序，因此不可用。",
+  "Review…": "查看…",
+  "Keep a process ready for new tabs": "为新标签页保留备用进程",
+  "Opens new tabs faster, but uses more memory.": "加快新标签页打开速度，但会占用更多内存。",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "使用手柄控制浏览器：光标、点击、滚动和快捷键。"
 }

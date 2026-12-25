@@ -1,7 +1,14 @@
 #!/usr/bin/env python3
 """
-DeckyWolf Controller Daemon
-Handles gamepad navigation, mouse cursor emulation, scrolling, and WebSocket communication with DeckyWolf browser.
+DeckyBird Controller Daemon
+Handles gamepad navigation, mouse cursor emulation, scrolling, and WebSocket communication with DeckyBird browser.
+
+Uses Linux evdev with semantic axis/button codes and strict device filtering so:
+- Only genuine gamepads are opened (never keyboards, mice, sensors, or our own virtual pointer).
+- Multiple gamepads work simultaneously (e.g. Steam Deck built-in + external USB controller).
+- Trigger thresholds are normalized from each axis' real min..max range (prevents stuck/looping LMB).
+- Raw hidraw reports (back paddles L4/L5/R4/R5, left trackpad scroll & haptics) are bound strictly
+  to Steam Deck hardware (28DE:1205), never Steam Controller (28DE:1102/1142) or other Valve devices.
 """
 
 import os
@@ -9,6 +16,7 @@ import sys
 import time
 import math
 import glob
+import signal
 import struct
 import select
 import asyncio
@@ -33,7 +41,7 @@ _ensure_stdlib_paths()
 
 try:
     import evdev
-    from evdev import UInput, ecodes as e
+    from evdev import InputDevice, UInput, ecodes as e
     HAS_EVDEV = True
 except ImportError:
     HAS_EVDEV = False
@@ -43,6 +51,85 @@ def HIDIOCSFEATURE(length):
 
 WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 PORT = 28282
+VIRTUAL_POINTER_NAME = "DeckyBird Virtual Gamepad Pointer"
+
+
+def _normalize_stick(value, min_val, max_val):
+    """Map an axis value from [min_val, max_val] to [-32768, 32767]."""
+    if max_val <= min_val:
+        return 0
+    center = (min_val + max_val) / 2.0
+    half = (max_val - min_val) / 2.0
+    norm = (value - center) / half
+    norm = max(-1.0, min(1.0, norm))
+    return int(round(norm * 32767.0))
+
+
+def _normalize_trigger(value, min_val, max_val):
+    """Map a trigger axis value from [min_val, max_val] to [0.0, 1.0]."""
+    if max_val <= min_val:
+        return 0.0
+    return max(0.0, min(1.0, (value - min_val) / float(max_val - min_val)))
+
+
+def _is_valid_gamepad(dev):
+    """Return True if evdev InputDevice looks like a genuine gamepad/joystick."""
+    try:
+        name = dev.name or ""
+        if name == VIRTUAL_POINTER_NAME:
+            return False
+        caps = dev.capabilities()
+        keys = set(caps.get(e.EV_KEY, []))
+        abs_entries = caps.get(e.EV_ABS, [])
+        abs_codes = {item[0] if isinstance(item, tuple) else item for item in abs_entries}
+
+        # Must have left stick X/Y axes
+        if e.ABS_X not in abs_codes or e.ABS_Y not in abs_codes:
+            return False
+        # Must have gamepad/joystick primary button
+        gamepad_btns = (e.BTN_SOUTH, e.BTN_GAMEPAD, e.BTN_JOYSTICK, e.BTN_TRIGGER)
+        if not any(b in keys for b in gamepad_btns):
+            return False
+        # Reject keyboards / mice posing with weird extra capabilities
+        if e.KEY_A in keys or e.KEY_ENTER in keys or e.KEY_SPACE in keys:
+            return False
+        # Reject pure accelerometers / IMUs
+        if e.INPUT_PROP_ACCELEROMETER in dev.input_props():
+            return False
+        return True
+    except Exception:
+        return False
+
+
+class GamepadState:
+    def __init__(self, dev):
+        self.dev = dev
+        self.path = dev.path
+        self.name = dev.name or dev.path
+        self.absinfo = {}
+        caps = dev.capabilities()
+        for item in caps.get(e.EV_ABS, []):
+            if isinstance(item, tuple) and len(item) == 2:
+                self.absinfo[item[0]] = item[1]
+        self.keys = set(caps.get(e.EV_KEY, []))
+
+        # On modern/XInput gamepads, ABS_RX/ABS_RY are right stick and ABS_Z/ABS_RZ are analog triggers.
+        # On legacy DirectInput pads (e.g. DragonRise 0079:0006), ABS_RX/ABS_RY are absent and ABS_Z/ABS_RZ
+        # serve as the right stick (resting at center), while L2/R2 are digital BTN_TL2/BTN_TR2.
+        self.has_rx_ry = (e.ABS_RX in self.absinfo and e.ABS_RY in self.absinfo)
+
+        self.lx = 0
+        self.ly = 0
+        self.rx = 0
+        self.ry = 0
+        self.l2_down = False
+        self.r2_down = False
+        self.l3_down = False
+        self.r3_down = False
+        self.dpad_x = 0
+        self.dpad_y = 0
+        self.view_down = False
+
 
 class ControllerDaemon:
     def __init__(self):
@@ -50,50 +137,44 @@ class ControllerDaemon:
         self.cursor_sens = 50.0  # 10 to 200
         self.scroll_sens = 50.0  # 10 to 200
         self.invert_scroll = True  # Invert left trackpad scroll direction
-        self.modifier_button = "L5" # "L5", "L4", "R5", "R4", "VIEW"
+        self.modifier_button = "L5"  # "L5", "L4", "R5", "R4", "VIEW"
         self.modifier_held = False
 
-        # Trigger states
+        # Combined button/state flags across all connected gamepads
         self.l2_down = False
         self.r2_down = False
-
-        # Stick press states for L3+R3 combo
         self.l3_down = False
         self.r3_down = False
+        self.dpad_x = 0
+        self.dpad_y = 0
         self.fullscreen_triggered = False
+
         self._ctrl_lmb_path = "/dev/shm/deckybird_ctrl_lmb"
         self._set_ctrl_lmb(False)
 
-        # D-pad hat states
-        self.dpad_x = 0
-        self.dpad_y = 0
-
-        # Left trackpad states
+        # Left trackpad states (Steam Deck hidraw)
         self.lpad_prev_touch = False
         self.lpad_prev_angle = None
         self.lpad_scroll_accum = 0.0
         self.lpad_click_down = False
 
-        # Stick states (-32768 to 32767)
-        self.rx = 0
-        self.ry = 0
-        self.lx = 0
-        self.ly = 0
+        # Stick navigation repeat state
         self._stick_nav_dir = None
         self._stick_nav_next = 0.0
 
         self.scroll_accum = 0.0
         self.clients = set()
         self.ui = None
-        self.js_fd = -1
+        self.gamepads = {}  # fd -> GamepadState
         self.hid_fd = -1
+        self._last_scan = 0.0
 
         self.init_uinput()
         self.open_devices()
 
     def init_uinput(self):
         if not HAS_EVDEV:
-            print("[DeckyWolf] evdev module not found, uinput disabled")
+            print("[DeckyBird] evdev module not found, uinput disabled")
             return
         try:
             cap = {
@@ -106,39 +187,54 @@ class ControllerDaemon:
                     e.KEY_F5, e.KEY_F11, e.KEY_BACK, e.KEY_FORWARD
                 ]
             }
-            self.ui = UInput(cap, name="DeckyBird Virtual Gamepad Pointer")
+            self.ui = UInput(cap, name=VIRTUAL_POINTER_NAME)
             print("[DeckyBird] Virtual mouse & keyboard initialized via UInput")
         except Exception as ex:
-            print(f"[DeckyWolf] Failed to initialize UInput: {ex}")
+            print(f"[DeckyBird] Failed to initialize UInput: {ex}")
             self.ui = None
 
     def trigger_haptic(self, side=1, duration=4000, gain=2):
-        # side: 1 = left pad, 0 = right pad
+        # side: 1 = left pad, 0 = right pad (Steam Deck 28DE:1205 only)
         if self.hid_fd != -1:
             try:
-                # Steam Deck Feature Report 0x8F (ID_TRIGGER_HAPTIC_PULSE)
                 buf = bytearray(64)
                 buf[0] = 0x8F
                 buf[1] = 0x07  # report payload length
                 buf[2] = side  # 1: left, 0: right
-                struct.pack_into("<HHH", buf, 3, duration, 1000, 1)  # duration_us, interval_us, count
+                struct.pack_into("<HHH", buf, 3, duration, 1000, 1)
                 buf[9] = gain  # gain (0-2)
                 fcntl.ioctl(self.hid_fd, HIDIOCSFEATURE(64), buf)
             except Exception:
                 pass
 
     def open_devices(self):
-        # Open /dev/input/js0 or any joystick
-        js_devs = sorted(glob.glob("/dev/input/js*"))
-        if js_devs and self.js_fd == -1:
-            try:
-                self.js_fd = os.open(js_devs[0], os.O_RDONLY | os.O_NONBLOCK)
-                print(f"[DeckyWolf] Opened joystick device: {js_devs[0]}")
-            except Exception as ex:
-                print(f"[DeckyWolf] Could not open joystick device {js_devs[0]}: {ex}")
-                self.js_fd = -1
+        if not HAS_EVDEV:
+            return
 
-        # Find Steam Deck controller hidraw (specifically the input2 / vendor raw interface)
+        # 1. Discover all valid evdev gamepads (supports multiple controllers + hotplug)
+        known_paths = {gp.path for gp in self.gamepads.values()}
+        for path in sorted(glob.glob("/dev/input/event*")):
+            if path in known_paths:
+                continue
+            dev = None
+            try:
+                dev = InputDevice(path)
+                if not _is_valid_gamepad(dev):
+                    dev.close()
+                    continue
+                os.set_blocking(dev.fd, False)
+                gp = GamepadState(dev)
+                self.gamepads[dev.fd] = gp
+                print(f"[DeckyBird] Opened gamepad: {gp.name} ({path}, has_rx_ry={gp.has_rx_ry})")
+            except Exception:
+                if dev is not None:
+                    try:
+                        dev.close()
+                    except Exception:
+                        pass
+
+        # 2. Find Steam Deck controller hidraw STRICTLY by VID:PID 28DE:1205
+        # (Never match generic "Steam" string — Steam Controller 28DE:1102/1142 uses a different report layout!)
         if self.hid_fd == -1:
             found_hid = None
             for h in sorted(glob.glob("/dev/hidraw*")):
@@ -146,12 +242,13 @@ class ControllerDaemon:
                     h_num = os.path.basename(h)
                     uevent_path = f"/sys/class/hidraw/{h_num}/device/uevent"
                     if os.path.exists(uevent_path):
-                        with open(uevent_path, "r") as uf:
-                            content = uf.read()
-                            if ("28DE:1205" in content or "Steam" in content) and "input2" in content:
+                        with open(uevent_path, "r", encoding="utf-8", errors="ignore") as uf:
+                            content = uf.read().upper()
+                            is_deck = ("000028DE:00001205" in content) or ("28DE:1205" in content)
+                            if is_deck and "INPUT2" in content:
                                 found_hid = h
                                 break
-                            elif ("28DE:1205" in content or "Steam" in content) and found_hid is None:
+                            elif is_deck and found_hid is None:
                                 found_hid = h
                 except Exception:
                     continue
@@ -159,10 +256,155 @@ class ControllerDaemon:
             if found_hid:
                 try:
                     self.hid_fd = os.open(found_hid, os.O_RDWR | os.O_NONBLOCK)
-                    print(f"[DeckyWolf] Opened Steam Deck HID device: {found_hid}")
+                    print(f"[DeckyBird] Opened Steam Deck HID device: {found_hid}")
                 except Exception as ex:
-                    print(f"[DeckyWolf] Failed to open HID device {found_hid}: {ex}")
+                    print(f"[DeckyBird] Failed to open HID device {found_hid}: {ex}")
                     self.hid_fd = -1
+
+    def _close_gamepad(self, fd):
+        gp = self.gamepads.pop(fd, None)
+        if gp is None:
+            return
+        try:
+            gp.dev.close()
+        except Exception:
+            pass
+        self._sync_aggregate_inputs()
+
+    def _sync_aggregate_inputs(self):
+        """Recompute combined mouse/dpad button states from all active gamepads."""
+        if not self.ui or self.mode != "controller":
+            return
+
+        new_r2 = any(gp.r2_down for gp in self.gamepads.values())
+        new_l2 = any(gp.l2_down for gp in self.gamepads.values())
+        new_l3 = any(gp.l3_down for gp in self.gamepads.values())
+        new_r3 = any(gp.r3_down for gp in self.gamepads.values())
+
+        new_dx = 0
+        new_dy = 0
+        for gp in self.gamepads.values():
+            if gp.dpad_x != 0:
+                new_dx = gp.dpad_x
+            if gp.dpad_y != 0:
+                new_dy = gp.dpad_y
+
+        changed = False
+        combo_active = new_l3 and new_r3
+
+        # Right click (L2)
+        if new_l2 != self.l2_down:
+            self.l2_down = new_l2
+            self.ui.write(e.EV_KEY, e.BTN_RIGHT, 1 if new_l2 else 0)
+            changed = True
+
+        # Left click (R2 or R3 when not doing L3+R3 combo)
+        old_lmb = self.r2_down or (self.r3_down and not (self.l3_down and self.r3_down))
+        new_lmb = new_r2 or (new_r3 and not combo_active)
+        if new_lmb != old_lmb:
+            self._set_ctrl_lmb(new_lmb)
+            self.ui.write(e.EV_KEY, e.BTN_LEFT, 1 if new_lmb else 0)
+            changed = True
+
+        # Middle click (L3 when not doing L3+R3 combo, or left trackpad click)
+        old_mmb = (self.l3_down and not (self.l3_down and self.r3_down)) or self.lpad_click_down
+        new_mmb = (new_l3 and not combo_active) or self.lpad_click_down
+        if new_mmb != old_mmb:
+            self.ui.write(e.EV_KEY, e.BTN_MIDDLE, 1 if new_mmb else 0)
+            changed = True
+
+        self.r2_down = new_r2
+        self.l3_down = new_l3
+        self.r3_down = new_r3
+
+        # Fullscreen combo (L3+R3)
+        if combo_active:
+            if not self.fullscreen_triggered:
+                self.fullscreen_triggered = True
+                self.send_key_combo(e.KEY_F11)
+                asyncio.create_task(self.broadcast({"action": "toggle_fullscreen"}))
+        else:
+            self.fullscreen_triggered = False
+
+        # D-pad X
+        if new_dx != self.dpad_x:
+            if self.dpad_x == -1:
+                self.ui.write(e.EV_KEY, e.KEY_LEFT, 0)
+            elif self.dpad_x == 1:
+                self.ui.write(e.EV_KEY, e.KEY_RIGHT, 0)
+            if new_dx == -1:
+                self.ui.write(e.EV_KEY, e.KEY_LEFT, 1)
+            elif new_dx == 1:
+                self.ui.write(e.EV_KEY, e.KEY_RIGHT, 1)
+            self.dpad_x = new_dx
+            changed = True
+            if new_dx != 0:
+                asyncio.create_task(self.broadcast({"action": "dpad_activity"}))
+
+        # D-pad Y
+        if new_dy != self.dpad_y:
+            if self.dpad_y == -1:
+                self.ui.write(e.EV_KEY, e.KEY_UP, 0)
+            elif self.dpad_y == 1:
+                self.ui.write(e.EV_KEY, e.KEY_DOWN, 0)
+            if new_dy == -1:
+                self.ui.write(e.EV_KEY, e.KEY_UP, 1)
+            elif new_dy == 1:
+                self.ui.write(e.EV_KEY, e.KEY_DOWN, 1)
+            self.dpad_y = new_dy
+            changed = True
+            if new_dy != 0:
+                asyncio.create_task(self.broadcast({"action": "dpad_activity"}))
+
+        if self.modifier_button in ("VIEW", "SELECT"):
+            self.set_modifier(any(gp.view_down for gp in self.gamepads.values()))
+
+        if changed:
+            self.ui.syn()
+
+    def release_all(self):
+        self._set_ctrl_lmb(False)
+        if not self.ui:
+            return
+        try:
+            for btn in (e.BTN_LEFT, e.BTN_RIGHT, e.BTN_MIDDLE, e.KEY_LEFT, e.KEY_RIGHT, e.KEY_UP, e.KEY_DOWN):
+                self.ui.write(e.EV_KEY, btn, 0)
+            self.ui.syn()
+        except Exception:
+            pass
+        self.l2_down = False
+        self.r2_down = False
+        self.l3_down = False
+        self.r3_down = False
+        self.dpad_x = 0
+        self.dpad_y = 0
+        self.lpad_click_down = False
+        for gp in self.gamepads.values():
+            gp.l2_down = gp.r2_down = gp.l3_down = gp.r3_down = False
+            gp.dpad_x = gp.dpad_y = 0
+            gp.lx = gp.ly = gp.rx = gp.ry = 0
+
+    def cleanup(self):
+        self.release_all()
+        for fd in list(self.gamepads.keys()):
+            gp = self.gamepads.pop(fd, None)
+            if gp:
+                try:
+                    gp.dev.close()
+                except Exception:
+                    pass
+        if self.hid_fd != -1:
+            try:
+                os.close(self.hid_fd)
+            except Exception:
+                pass
+            self.hid_fd = -1
+        if self.ui:
+            try:
+                self.ui.close()
+            except Exception:
+                pass
+            self.ui = None
 
     async def broadcast(self, data):
         if not self.clients:
@@ -197,19 +439,9 @@ class ControllerDaemon:
     def set_mode(self, new_mode):
         if self.mode != new_mode:
             self.mode = new_mode
-            if new_mode != "controller" and self.ui:
+            if new_mode != "controller":
                 self.set_modifier(False)
-                if self.l2_down:
-                    self.l2_down = False
-                    self.ui.write(e.EV_KEY, e.BTN_RIGHT, 0)
-                if self.r2_down:
-                    self.r2_down = False
-                    self._set_ctrl_lmb(False)
-                    self.ui.write(e.EV_KEY, e.BTN_LEFT, 0)
-                if self.lpad_click_down:
-                    self.lpad_click_down = False
-                    self.ui.write(e.EV_KEY, e.BTN_MIDDLE, 0)
-                self.ui.syn()
+                self.release_all()
 
     def set_modifier(self, is_held):
         if self.modifier_held != is_held:
@@ -231,124 +463,92 @@ class ControllerDaemon:
         except Exception as ex:
             print(f"[DeckyBird] Failed to send key combo: {ex}")
 
-    def check_stick_combo(self):
-        if self.l3_down and self.r3_down:
-            if not self.fullscreen_triggered:
-                self.fullscreen_triggered = True
-                self.send_key_combo(e.KEY_F11)
-                asyncio.create_task(self.broadcast({"action": "toggle_fullscreen"}))
-        else:
-            self.fullscreen_triggered = False
+    def process_evdev_event(self, gp, ev):
+        if ev.type == e.EV_ABS:
+            ai = gp.absinfo.get(ev.code)
+            min_v = ai.min if ai else -32768
+            max_v = ai.max if ai else 32767
 
-    def process_js_event(self, t, value, type_, number):
-        # type: 1 = button, 2 = axis
-        if type_ & 0x80:
-            return # initial config event
+            if ev.code == e.ABS_X:
+                gp.lx = _normalize_stick(ev.value, min_v, max_v)
+            elif ev.code == e.ABS_Y:
+                gp.ly = _normalize_stick(ev.value, min_v, max_v)
+            elif ev.code == e.ABS_RX:
+                gp.rx = _normalize_stick(ev.value, min_v, max_v)
+            elif ev.code == e.ABS_RY:
+                gp.ry = _normalize_stick(ev.value, min_v, max_v)
+            elif ev.code == e.ABS_Z:
+                if gp.has_rx_ry:
+                    # Standard analog L2 trigger -> Right Mouse Click
+                    gp.l2_down = (_normalize_trigger(ev.value, min_v, max_v) > 0.65)
+                    self._sync_aggregate_inputs()
+                else:
+                    # Legacy DirectInput pad: ABS_Z is right stick X
+                    gp.rx = _normalize_stick(ev.value, min_v, max_v)
+            elif ev.code == e.ABS_RZ:
+                if gp.has_rx_ry:
+                    # Standard analog R2 trigger -> Left Mouse Click
+                    gp.r2_down = (_normalize_trigger(ev.value, min_v, max_v) > 0.65)
+                    self._sync_aggregate_inputs()
+                else:
+                    # Legacy DirectInput pad: ABS_RZ is right stick Y
+                    gp.ry = _normalize_stick(ev.value, min_v, max_v)
+            elif ev.code == e.ABS_HAT0X:
+                gp.dpad_x = -1 if ev.value < 0 else (1 if ev.value > 0 else 0)
+                self._sync_aggregate_inputs()
+            elif ev.code == e.ABS_HAT0Y:
+                gp.dpad_y = -1 if ev.value < 0 else (1 if ev.value > 0 else 0)
+                self._sync_aggregate_inputs()
 
-        if type_ == 2:  # Axis
-            if number == 3:  # Right stick X
-                self.rx = value
-            elif number == 4:  # Right stick Y
-                self.ry = value
-            elif number == 0:  # Left stick X
-                self.lx = value
-            elif number == 1:  # Left stick Y
-                self.ly = value
-            elif number == 2:  # Left Trigger (L2) -> Right Mouse Click
-                if self.mode == "controller" and self.ui:
-                    is_pressed = (value > 10000)
-                    if is_pressed != self.l2_down:
-                        self.l2_down = is_pressed
-                        self.ui.write(e.EV_KEY, e.BTN_RIGHT, 1 if is_pressed else 0)
-                        self.ui.syn()
-            elif number == 5:  # Right Trigger (R2) -> Left Mouse Click
-                if self.mode == "controller" and self.ui:
-                    is_pressed = (value > 10000)
-                    if is_pressed != self.r2_down:
-                        self.r2_down = is_pressed
-                        self._set_ctrl_lmb(is_pressed or self.r3_down)
-                        self.ui.write(e.EV_KEY, e.BTN_LEFT, 1 if is_pressed else 0)
-                        self.ui.syn()
-            elif number == 6:  # D-pad Hat0X (Left/Right)
-                if self.mode == "controller" and self.ui:
-                    new_val = -1 if value < -16000 else (1 if value > 16000 else 0)
-                    if new_val != self.dpad_x:
-                        if self.dpad_x == -1:
-                            self.ui.write(e.EV_KEY, e.KEY_LEFT, 0)
-                        elif self.dpad_x == 1:
-                            self.ui.write(e.EV_KEY, e.KEY_RIGHT, 0)
-                        if new_val == -1:
-                            self.ui.write(e.EV_KEY, e.KEY_LEFT, 1)
-                        elif new_val == 1:
-                            self.ui.write(e.EV_KEY, e.KEY_RIGHT, 1)
-                        self.ui.syn()
-                        self.dpad_x = new_val
-                        if new_val != 0:
-                            asyncio.create_task(self.broadcast({"action": "dpad_activity"}))
-            elif number == 7:  # D-pad Hat0Y (Up/Down)
-                if self.mode == "controller" and self.ui:
-                    new_val = -1 if value < -16000 else (1 if value > 16000 else 0)
-                    if new_val != self.dpad_y:
-                        if self.dpad_y == -1:
-                            self.ui.write(e.EV_KEY, e.KEY_UP, 0)
-                        elif self.dpad_y == 1:
-                            self.ui.write(e.EV_KEY, e.KEY_DOWN, 0)
-                        if new_val == -1:
-                            self.ui.write(e.EV_KEY, e.KEY_UP, 1)
-                        elif new_val == 1:
-                            self.ui.write(e.EV_KEY, e.KEY_DOWN, 1)
-                        self.ui.syn()
-                        self.dpad_y = new_val
-                        if new_val != 0:
-                            asyncio.create_task(self.broadcast({"action": "dpad_activity"}))
-        elif type_ == 1:  # Button
-            is_down = (value == 1)
-            # Only process actions in controller mode
+        elif ev.type == e.EV_KEY:
             if self.mode != "controller":
                 return
+            is_down = (ev.value == 1)
+            is_up = (ev.value == 0)
+            if not (is_down or is_up):
+                return  # ignore autorepeat (2)
 
-            # Check if this button is the configured modifier (Select/View button is number 6)
-            if self.modifier_button in ("VIEW", "SELECT") and number == 6:
-                self.set_modifier(is_down)
-                return
-
-            if number == 10:  # R3 (Right stick press)
-                self.r3_down = is_down
-                self.check_stick_combo()
-                if self.ui and not (self.l3_down and self.r3_down):
-                    self._set_ctrl_lmb(is_down or self.r2_down)
-                    self.ui.write(e.EV_KEY, e.BTN_LEFT, 1 if is_down else 0)
-                    self.ui.syn()
-            elif number == 9:  # L3 (Left stick press)
-                self.l3_down = is_down
-                self.check_stick_combo()
-                if self.ui and not (self.l3_down and self.r3_down):
-                    self.ui.write(e.EV_KEY, e.BTN_MIDDLE, 1 if is_down else 0)
-                    self.ui.syn()
+            if ev.code == e.BTN_SELECT:
+                gp.view_down = is_down
+                self._sync_aggregate_inputs()
+            elif ev.code == e.BTN_THUMBR:
+                gp.r3_down = is_down
+                self._sync_aggregate_inputs()
+            elif ev.code == e.BTN_THUMBL:
+                gp.l3_down = is_down
+                self._sync_aggregate_inputs()
+            elif ev.code == e.BTN_TL2 and not gp.has_rx_ry:
+                # Digital L2 on DirectInput pads
+                gp.l2_down = is_down
+                self._sync_aggregate_inputs()
+            elif ev.code == e.BTN_TR2 and not gp.has_rx_ry:
+                # Digital R2 on DirectInput pads
+                gp.r2_down = is_down
+                self._sync_aggregate_inputs()
             elif is_down:
-                if number == 0:  # A button
+                if ev.code == e.BTN_A:  # A button (BTN_SOUTH = 0x130)
                     asyncio.create_task(self.broadcast({"action": "btn_a"}))
-                elif number == 1:  # B button
+                elif ev.code == e.BTN_B:  # B button (BTN_EAST = 0x131)
                     if self.modifier_held:
                         self.send_key_combo(e.KEY_LEFTCTRL, e.KEY_W)
                         asyncio.create_task(self.broadcast({"action": "close_tab"}))
                     else:
                         self.send_key_combo(e.KEY_LEFTALT, e.KEY_LEFT)
                         asyncio.create_task(self.broadcast({"action": "back"}))
-                elif number == 2:  # X button
+                elif ev.code == e.BTN_X:  # X button (BTN_NORTH = 0x133)
                     self.send_key_combo(e.KEY_LEFTALT, e.KEY_RIGHT)
                     asyncio.create_task(self.broadcast({"action": "forward"}))
-                elif number == 3:  # Y button
+                elif ev.code == e.BTN_Y:  # Y button (BTN_WEST = 0x134)
                     if self.modifier_held:
                         self.send_key_combo(e.KEY_LEFTCTRL, e.KEY_T)
                         asyncio.create_task(self.broadcast({"action": "new_tab"}))
                     else:
                         self.send_key_combo(e.KEY_F5)
                         asyncio.create_task(self.broadcast({"action": "reload"}))
-                elif number == 4:  # L1 (LB) -> Prev Tab
+                elif ev.code == e.BTN_TL:  # L1 (LB) -> Prev Tab
                     self.send_key_combo(e.KEY_LEFTCTRL, e.KEY_PAGEUP)
                     asyncio.create_task(self.broadcast({"action": "prev_tab"}))
-                elif number == 5:  # R1 (RB) -> Next Tab
+                elif ev.code == e.BTN_TR:  # R1 (RB) -> Next Tab
                     self.send_key_combo(e.KEY_LEFTCTRL, e.KEY_PAGEDOWN)
                     asyncio.create_task(self.broadcast({"action": "next_tab"}))
 
@@ -356,11 +556,11 @@ class ControllerDaemon:
         if len(data) < 20:
             return
 
-        # Bit masks from Linux kernel hid-steam.c:
-        # data[9] bit 7 (0x80) -> BTN_GRIPL2 (Left bottom grip = L5)
-        # data[10] bit 0 (0x01) -> BTN_GRIPR2 (Right bottom grip = R5)
-        # data[13] bit 1 (0x02) -> BTN_GRIPL (Left top grip = L4)
-        # data[13] bit 2 (0x04) -> BTN_GRIPR (Right top grip = R4)
+        # Bit masks from Linux kernel hid-steam.c (Steam Deck 28DE:1205):
+        # data[9] bit 7 (0x80) -> BTN_GRIPL2 (L5)
+        # data[10] bit 0 (0x01) -> BTN_GRIPR2 (R5)
+        # data[13] bit 1 (0x02) -> BTN_GRIPL (L4)
+        # data[13] bit 2 (0x04) -> BTN_GRIPR (R4)
         # data[9] bit 4 (0x10) -> BTN_SELECT (View button / Select)
         mod_active = False
         if self.modifier_button == "L5":
@@ -380,35 +580,28 @@ class ControllerDaemon:
             self.set_modifier(mod_active)
 
             # Left trackpad click -> Middle Mouse Click (BTN_MIDDLE)
-            # data[10] bit 1 (0x02) -> BTN_THUMB (Left pad pressed)
             lpad_click = bool(data[10] & 0x02)
             if lpad_click != self.lpad_click_down and self.ui:
                 self.lpad_click_down = lpad_click
-                self.ui.write(e.EV_KEY, e.BTN_MIDDLE, 1 if lpad_click else 0)
-                self.ui.syn()
+                self._sync_aggregate_inputs()
                 if lpad_click:
                     self.trigger_haptic(1, 6000)
 
-            # Left trackpad touch rotational scroll wheel (like Steam Desktop Mode)
-            # data[10] bit 3 (0x08) -> Left pad touched
+            # Left trackpad touch rotational scroll wheel
             lpad_touched = bool(data[10] & 0x08)
             if lpad_touched and len(data) >= 20:
                 lpx, lpy = struct.unpack_from("<hh", data, 16)
                 radius = math.hypot(lpx, lpy)
-                # Ignore touch deadzone right in the center to prevent erratic flips
                 if radius >= 2500:
                     angle = math.atan2(lpy, lpx)
                     if self.lpad_prev_angle is not None:
                         delta = angle - self.lpad_prev_angle
-                        # Normalize angular difference into (-pi, pi]
                         if delta > math.pi:
                             delta -= 2.0 * math.pi
                         elif delta < -math.pi:
                             delta += 2.0 * math.pi
 
-                        # Ticks per revolution
                         ticks_per_rev = 14.0 * (self.scroll_sens / 50.0)
-                        # Inverted or standard direction:
                         dir_mult = 1.0 if self.invert_scroll else -1.0
                         self.lpad_scroll_accum += (delta / (2.0 * math.pi)) * ticks_per_rev * dir_mult
                         if abs(self.lpad_scroll_accum) >= 1.0:
@@ -416,7 +609,6 @@ class ControllerDaemon:
                             if self.ui:
                                 self.ui.write(e.EV_REL, e.REL_WHEEL, steps)
                                 self.ui.syn()
-                                # Trigger tactile haptic click on each scroll step!
                                 self.trigger_haptic(1, 3500)
                             self.lpad_scroll_accum -= steps
                     self.lpad_prev_angle = angle
@@ -430,31 +622,23 @@ class ControllerDaemon:
 
     async def io_loop(self):
         while True:
-            # Check devices if not opened
-            if self.js_fd == -1 or self.hid_fd == -1:
+            now = time.monotonic()
+            # Re-scan for hotplugged gamepads / hidraw every 1 second
+            if now - self._last_scan >= 1.0:
+                self._last_scan = now
                 self.open_devices()
 
-            fds = [fd for fd in [self.js_fd, self.hid_fd] if fd != -1]
+            fds = list(self.gamepads.keys())
+            if self.hid_fd != -1:
+                fds.append(self.hid_fd)
+
             if not fds:
                 await asyncio.sleep(0.5)
                 continue
 
             r, _, _ = select.select(fds, [], [], 0)
             for fd in r:
-                if fd == self.js_fd:
-                    try:
-                        while True:
-                            ev_data = os.read(self.js_fd, 8)
-                            if not ev_data or len(ev_data) < 8:
-                                break
-                            t, value, type_, number = struct.unpack("IhBB", ev_data)
-                            self.process_js_event(t, value, type_, number)
-                    except BlockingIOError:
-                        pass
-                    except Exception:
-                        os.close(self.js_fd)
-                        self.js_fd = -1
-                elif fd == self.hid_fd:
+                if fd == self.hid_fd:
                     try:
                         while True:
                             data = os.read(self.hid_fd, 64)
@@ -464,19 +648,43 @@ class ControllerDaemon:
                     except BlockingIOError:
                         pass
                     except Exception:
-                        os.close(self.hid_fd)
+                        try:
+                            os.close(self.hid_fd)
+                        except Exception:
+                            pass
                         self.hid_fd = -1
+                elif fd in self.gamepads:
+                    gp = self.gamepads[fd]
+                    try:
+                        for ev in gp.dev.read():
+                            self.process_evdev_event(gp, ev)
+                    except BlockingIOError:
+                        pass
+                    except Exception:
+                        self._close_gamepad(fd)
 
-            # Update stick cursor movement & scroll at 60 FPS
-            if self.mode == "controller" and self.ui:
+            # Update stick cursor movement & scroll from whichever active gamepad has the largest deflection
+            if self.mode == "controller" and self.ui and self.gamepads:
+                rx = ry = lx = ly = 0
+                best_r = 0.0
+                best_l = 0.0
+                for gp in self.gamepads.values():
+                    rm = math.hypot(gp.rx, gp.ry)
+                    if rm > best_r:
+                        best_r = rm
+                        rx, ry = gp.rx, gp.ry
+                    lm = math.hypot(gp.lx, gp.ly)
+                    if lm > best_l:
+                        best_l = lm
+                        lx, ly = gp.lx, gp.ly
+
                 # Right stick for cursor
                 deadzone = 4000
-                mag = math.hypot(self.rx, self.ry)
-                if mag > deadzone:
-                    norm = min(1.0, (mag - deadzone) / (32767.0 - deadzone))
+                if best_r > deadzone:
+                    norm = min(1.0, (best_r - deadzone) / (32767.0 - deadzone))
                     speed = (norm ** 1.6) * 22.0 * (self.cursor_sens / 50.0)
-                    dx = int(round((self.rx / mag) * speed))
-                    dy = int(round((self.ry / mag) * speed))
+                    dx = int(round((rx / best_r) * speed))
+                    dy = int(round((ry / best_r) * speed))
                     if dx != 0 or dy != 0:
                         self.ui.write(e.EV_REL, e.REL_X, dx)
                         self.ui.write(e.EV_REL, e.REL_Y, dy)
@@ -484,11 +692,10 @@ class ControllerDaemon:
 
                 # Left stick for scroll
                 scroll_deadzone = 5000
-                if abs(self.ly) > scroll_deadzone:
-                    s_norm = min(1.0, (abs(self.ly) - scroll_deadzone) / (32767.0 - scroll_deadzone))
-                    # Inverted: positive ly (down) scrolls down (negative REL_WHEEL)
+                if abs(ly) > scroll_deadzone:
+                    s_norm = min(1.0, (abs(ly) - scroll_deadzone) / (32767.0 - scroll_deadzone))
                     s_speed = (s_norm ** 1.4) * (self.scroll_sens / 50.0) * 0.4
-                    self.scroll_accum += -math.copysign(s_speed, self.ly)
+                    self.scroll_accum += -math.copysign(s_speed, ly)
                     if abs(self.scroll_accum) >= 1.0:
                         steps = int(self.scroll_accum)
                         self.ui.write(e.EV_REL, e.REL_WHEEL, steps)
@@ -501,16 +708,15 @@ class ControllerDaemon:
                 if self.clients:
                     nav_dz = 18000
                     sdir = None
-                    if abs(self.lx) > abs(self.ly):
-                        if self.lx < -nav_dz: sdir = "left"
-                        elif self.lx > nav_dz: sdir = "right"
+                    if abs(lx) > abs(ly):
+                        if lx < -nav_dz: sdir = "left"
+                        elif lx > nav_dz: sdir = "right"
                     else:
-                        if self.ly < -nav_dz: sdir = "up"
-                        elif self.ly > nav_dz: sdir = "down"
-                    now_t = time.monotonic()
+                        if ly < -nav_dz: sdir = "up"
+                        elif ly > nav_dz: sdir = "down"
                     if sdir:
-                        if sdir != self._stick_nav_dir or now_t >= self._stick_nav_next:
-                            self._stick_nav_next = now_t + (0.30 if sdir != self._stick_nav_dir else 0.14)
+                        if sdir != self._stick_nav_dir or now >= self._stick_nav_next:
+                            self._stick_nav_next = now + (0.30 if sdir != self._stick_nav_dir else 0.14)
                             self._stick_nav_dir = sdir
                             asyncio.create_task(self.broadcast({"action": "stick_nav", "dir": sdir}))
                     else:
@@ -547,7 +753,6 @@ class ControllerDaemon:
         await writer.drain()
 
         self.clients.add(writer)
-        # Send current state
         init_state = {
             "type": "state",
             "mode": self.mode,
@@ -607,12 +812,23 @@ class ControllerDaemon:
 
     async def run(self):
         server = await asyncio.start_server(self.handle_client, "127.0.0.1", PORT)
-        print(f"[DeckyWolf] Controller daemon WebSocket server running on 127.0.0.1:{PORT}")
+        print(f"[DeckyBird] Controller daemon WebSocket server running on 127.0.0.1:{PORT}")
         await asyncio.gather(server.serve_forever(), self.io_loop())
+
 
 if __name__ == "__main__":
     daemon = ControllerDaemon()
+
+    def _on_signal(_signum, _frame):
+        daemon.cleanup()
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, _on_signal)
+    signal.signal(signal.SIGINT, _on_signal)
+
     try:
         asyncio.run(daemon.run())
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, SystemExit):
         pass
+    finally:
+        daemon.cleanup()

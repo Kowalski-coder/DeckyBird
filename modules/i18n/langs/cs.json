@@ -146,7 +146,6 @@
   "Preinstalled": "Předinstalováno",
   "Installed": "Nainstalováno",
   "No extensions installed.": "Nejsou nainstalována žádná rozšíření.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Rozšíření neběží v soukromých oknech. Instalujte pouze rozšíření z důvěryhodných souborů.",
   "Auto-update userscripts": "Automaticky aktualizovat skripty",
   "Check for updates": "Zkontrolovat aktualizace",
   "+ New script": "+ Nový skript",
@@ -220,5 +219,14 @@
   "Активно": "Aktivní",
   "Отключено": "Vypnuto",
   "Включено (требуется перезапуск)": "Zapnuto (nutný restart)",
-  "Отключено (требуется перезапуск)": "Vypnuto (nutný restart)"
+  "Отключено (требуется перезапуск)": "Vypnuto (nutný restart)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Rozšíření běží v soukromých oknech pouze pokud to povolíte. Instalujte rozšíření pouze ze souborů, kterým důvěřujete: rozšíření může číst a měnit stránky, ke kterým má přístup.",
+  "Run in private windows": "Spouštět v soukromých oknech",
+  "Allows the extension to see and change what you do in private windows.": "Umožňuje rozšíření vidět a měnit vaši aktivitu v soukromých oknech.",
+  "This extension doesn’t support private windows.": "Toto rozšíření nepodporuje soukromá okna.",
+  "Unavailable because the extension can’t be read.": "Nedostupné, protože rozšíření nelze přečíst.",
+  "Review…": "Zkontrolovat…",
+  "Keep a process ready for new tabs": "Udržovat připravený proces pro nové karty",
+  "Opens new tabs faster, but uses more memory.": "Otevírá nové karty rychleji, ale využívá více paměti.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Ovládání prohlížeče gamepadem: kurzor, klikání, posouvání a klávesové zkratky."
 }

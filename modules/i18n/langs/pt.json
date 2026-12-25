@@ -168,7 +168,6 @@
   "Preinstalled": "Pré-instalado",
   "Installed": "Instaladas",
   "No extensions installed.": "Nenhuma extensão instalada.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "As extensões não funcionam em janelas privadas. Instale apenas extensões de ficheiros em que confia.",
   "Auto-update userscripts": "Atualizar scripts automaticamente",
   "Check for updates": "Procurar atualizações",
   "+ New script": "+ Novo script",
@@ -242,5 +241,14 @@
   "Активно": "Ativo",
   "Отключено": "Desativado",
   "Включено (требуется перезапуск)": "Ativado (reinício necessário)",
-  "Отключено (требуется перезапуск)": "Desativado (reinício necessário)"
+  "Отключено (требуется перезапуск)": "Desativado (reinício necessário)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "As extensões só são executadas em janelas privadas se o permitir. Instale apenas extensões de ficheiros em que confia: uma extensão pode ler e alterar as páginas a que tem acesso.",
+  "Run in private windows": "Executar em janelas privadas",
+  "Allows the extension to see and change what you do in private windows.": "Permite que a extensão veja e altere o que faz em janelas privadas.",
+  "This extension doesn’t support private windows.": "Esta extensão não suporta janelas privadas.",
+  "Unavailable because the extension can’t be read.": "Indisponível porque não foi possível ler a extensão.",
+  "Review…": "Rever…",
+  "Keep a process ready for new tabs": "Manter um processo pronto para novos separadores",
+  "Opens new tabs faster, but uses more memory.": "Abre novos separadores mais rapidamente, mas usa mais memória.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Controle o navegador com um comando: cursor, cliques, deslocamento e atalhos."
 }

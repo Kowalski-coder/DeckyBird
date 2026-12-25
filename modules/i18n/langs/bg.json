@@ -146,7 +146,6 @@
   "Preinstalled": "Предварително инсталирано",
   "Installed": "Инсталирани",
   "No extensions installed.": "Няма инсталирани разширения.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Разширенията не работят в поверителни прозорци. Инсталирайте само от доверени файлове.",
   "Auto-update userscripts": "Автоматично обновяване на скриптове",
   "Check for updates": "Провери за обновления",
   "+ New script": "+ Нов скрипт",
@@ -220,5 +219,14 @@
   "Активно": "Активно",
   "Отключено": "Изключено",
   "Включено (требуется перезапуск)": "Включено (изисква рестарт)",
-  "Отключено (требуется перезапуск)": "Изключено (изисква рестарт)"
+  "Отключено (требуется перезапуск)": "Изключено (изисква рестарт)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Разширенията работят в поверителни прозорци само ако го разрешите. Инсталирайте разширения само от файлове, на които имате доверие: разширението може да чете и променя страниците, до които има достъп.",
+  "Run in private windows": "Изпълнявай в поверителни прозорци",
+  "Allows the extension to see and change what you do in private windows.": "Позволява на разширението да вижда и променя действията ви в поверителни прозорци.",
+  "This extension doesn’t support private windows.": "Това разширение не поддържа поверителни прозорци.",
+  "Unavailable because the extension can’t be read.": "Недостъпно, защото разширението не може да бъде прочетено.",
+  "Review…": "Преглед…",
+  "Keep a process ready for new tabs": "Поддържай процес готов за нови раздели",
+  "Opens new tabs faster, but uses more memory.": "Отваря новите раздели по-бързо, но използва повече памет.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Управление на браузъра с геймпад: курсор, кликвания, превъртане и клавишни комбинации."
 }

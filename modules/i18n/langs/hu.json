@@ -146,7 +146,6 @@
   "Preinstalled": "Előre telepített",
   "Installed": "Telepítve",
   "No extensions installed.": "Nincs telepített bővítmény.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "A bővítmények nem futnak privát ablakokban. Csak megbízható fájlokból telepítsen bővítményeket.",
   "Auto-update userscripts": "Szkriptek automatikus frissítése",
   "Check for updates": "Frissítések keresése",
   "+ New script": "+ Új szkript",
@@ -220,5 +219,14 @@
   "Активно": "Aktív",
   "Отключено": "Kikapcsolva",
   "Включено (требуется перезапуск)": "Bekapcsolva (újraindítás szükséges)",
-  "Отключено (требуется перезапуск)": "Kikapcsolva (újraindítás szükséges)"
+  "Отключено (требуется перезапуск)": "Kikapcsolva (újraindítás szükséges)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "A bővítmények csak akkor futnak privát ablakokban, ha engedélyezed. Csak megbízható fájlokból telepíts bővítményeket: egy bővítmény elolvashatja és módosíthatja azokat az oldalakat, amelyekhez hozzáfér.",
+  "Run in private windows": "Futtatás privát ablakokban",
+  "Allows the extension to see and change what you do in private windows.": "Lehetővé teszi, hogy a bővítmény lássa és módosítsa a privát ablakokban végzett tevékenységedet.",
+  "This extension doesn’t support private windows.": "Ez a bővítmény nem támogatja a privát ablakokat.",
+  "Unavailable because the extension can’t be read.": "Nem érhető el, mert a bővítmény nem olvasható.",
+  "Review…": "Ellenőrzés…",
+  "Keep a process ready for new tabs": "Folyamat készenlétben tartása új lapokhoz",
+  "Opens new tabs faster, but uses more memory.": "Gyorsabban nyitja meg az új lapokat, de több memóriát használ.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "A böngésző irányítása kontrollerrel: kurzor, kattintások, görgetés és gyorsbillentyűk."
 }

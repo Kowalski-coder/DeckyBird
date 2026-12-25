@@ -183,7 +183,6 @@
   "Preinstalled": "プリインストール",
   "Installed": "インストール済み",
   "No extensions installed.": "拡張機能はインストールされていません。",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "拡張機能はプライベートウィンドウでは動作しません。信頼できるファイルからのみインストールしてください。",
   "Auto-update userscripts": "スクリプトを自動更新",
   "Check for updates": "更新を確認",
   "+ New script": "+ 新しいスクリプト",
@@ -257,5 +256,14 @@
   "Активно": "有効",
   "Отключено": "無効",
   "Включено (требуется перезапуск)": "有効（再起動が必要）",
-  "Отключено (требуется перезапуск)": "無効（再起動が必要）"
+  "Отключено (требуется перезапуск)": "無効（再起動が必要）",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "拡張機能は許可した場合にのみプライベートウィンドウで実行されます。信頼できるファイルの拡張機能のみをインストールしてください。拡張機能はアクセスできるページを読み取ったり変更したりできます。",
+  "Run in private windows": "プライベートウィンドウで実行",
+  "Allows the extension to see and change what you do in private windows.": "プライベートウィンドウでの操作を拡張機能が閲覧・変更できるようにします。",
+  "This extension doesn’t support private windows.": "この拡張機能はプライベートウィンドウに対応していません。",
+  "Unavailable because the extension can’t be read.": "拡張機能を読み込めないため利用できません。",
+  "Review…": "確認…",
+  "Keep a process ready for new tabs": "新しいタブ用にプロセスを待機させる",
+  "Opens new tabs faster, but uses more memory.": "新しいタブを速く開けますが、メモリを多く使用します。",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "ゲームパッドでブラウザを操作：カーソル、クリック、スクロール、ショートカット。"
 }

@@ -146,7 +146,6 @@
   "Preinstalled": "Esiasennettu",
   "Installed": "Asennettu",
   "No extensions installed.": "Ei asennettuja laajennuksia.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Laajennukset eivät toimi yksityisissä ikkunoissa. Asenna vain luotettavista tiedostoista.",
   "Auto-update userscripts": "Päivitä skriptit automaattisesti",
   "Check for updates": "Tarkista päivitykset",
   "+ New script": "+ Uusi skripti",
@@ -220,5 +219,14 @@
   "Активно": "Aktiivinen",
   "Отключено": "Pois käytöstä",
   "Включено (требуется перезапуск)": "Käytössä (vaatii uudelleenkäynnistyksen)",
-  "Отключено (требуется перезапуск)": "Pois käytöstä (vaatii uudelleenkäynnistyksen)"
+  "Отключено (требуется перезапуск)": "Pois käytöstä (vaatii uudelleenkäynnistyksen)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Laajennukset toimivat yksityisissä ikkunoissa vain, jos sallit sen. Asenna laajennuksia vain luotetuista tiedostoista: laajennus voi lukea ja muokata sivuja, joihin sillä on pääsy.",
+  "Run in private windows": "Suorita yksityisissä ikkunoissa",
+  "Allows the extension to see and change what you do in private windows.": "Sallii laajennuksen nähdä ja muokata toimintaasi yksityisissä ikkunoissa.",
+  "This extension doesn’t support private windows.": "Tämä laajennus ei tue yksityisiä ikkunoita.",
+  "Unavailable because the extension can’t be read.": "Ei käytettävissä, koska laajennusta ei voida lukea.",
+  "Review…": "Tarkista…",
+  "Keep a process ready for new tabs": "Pidä prosessi valmiina uusille välilehdille",
+  "Opens new tabs faster, but uses more memory.": "Avaa uudet välilehdet nopeammin, mutta käyttää enemmän muistia.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Ohjaa selainta peliohjaimella: osoitin, napsautukset, vieritys ja pikanäppäimet."
 }

@@ -215,7 +215,6 @@
   "Preinstalled": "Vorinstalliert",
   "Installed": "Installiert",
   "No extensions installed.": "Keine Erweiterungen installiert.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Erweiterungen laufen nicht in privaten Fenstern. Installieren Sie nur Erweiterungen aus vertrauenswürdigen Dateien.",
   "Auto-update userscripts": "Skripte automatisch aktualisieren",
   "Check for updates": "Nach Updates suchen",
   "+ New script": "+ Neues Skript",
@@ -289,5 +288,14 @@
   "Активно": "Aktiv",
   "Отключено": "Deaktiviert",
   "Включено (требуется перезапуск)": "Aktiviert (Neustart erforderlich)",
-  "Отключено (требуется перезапуск)": "Deaktiviert (Neustart erforderlich)"
+  "Отключено (требуется перезапуск)": "Deaktiviert (Neustart erforderlich)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Erweiterungen laufen nur dann in privaten Fenstern, wenn Sie es erlauben. Installieren Sie Erweiterungen nur aus vertrauenswürdigen Dateien: Eine Erweiterung kann Seiten, auf die sie Zugriff hat, lesen und verändern.",
+  "Run in private windows": "In privaten Fenstern ausführen",
+  "Allows the extension to see and change what you do in private windows.": "Erlaubt der Erweiterung, Ihre Aktivitäten in privaten Fenstern zu sehen und zu ändern.",
+  "This extension doesn’t support private windows.": "Diese Erweiterung unterstützt keine privaten Fenster.",
+  "Unavailable because the extension can’t be read.": "Nicht verfügbar, da die Erweiterung nicht gelesen werden kann.",
+  "Review…": "Überprüfen…",
+  "Keep a process ready for new tabs": "Einen Prozess für neue Tabs bereithalten",
+  "Opens new tabs faster, but uses more memory.": "Öffnet neue Tabs schneller, verbraucht aber mehr Arbeitsspeicher.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Browser per Gamepad steuern: Mauszeiger, Klicks, Scrollen und Tastenkürzel."
 }

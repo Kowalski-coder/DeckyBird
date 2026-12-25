@@ -184,7 +184,6 @@
   "Preinstalled": "Wbudowane",
   "Installed": "Zainstalowane",
   "No extensions installed.": "Brak zainstalowanych rozszerzeń.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Rozszerzenia nie działają w oknach prywatnych. Instaluj tylko rozszerzenia z zaufanych plików.",
   "Auto-update userscripts": "Automatyczna aktualizacja skryptów",
   "Check for updates": "Sprawdź aktualizacje",
   "+ New script": "+ Nowy skrypt",
@@ -258,5 +257,14 @@
   "Активно": "Aktywne",
   "Отключено": "Wyłączone",
   "Включено (требуется перезапуск)": "Włączone (wymagany restart)",
-  "Отключено (требуется перезапуск)": "Wyłączone (wymagany restart)"
+  "Отключено (требуется перезапуск)": "Wyłączone (wymagany restart)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Rozszerzenia działają w oknach prywatnych tylko wtedy, gdy na to zezwolisz. Instaluj rozszerzenia wyłącznie z zaufanych plików: rozszerzenie może czytać i zmieniać strony, do których ma dostęp.",
+  "Run in private windows": "Uruchamiaj w oknach prywatnych",
+  "Allows the extension to see and change what you do in private windows.": "Pozwala rozszerzeniu widzieć i zmieniać to, co robisz w oknach prywatnych.",
+  "This extension doesn’t support private windows.": "To rozszerzenie nie obsługuje okien prywatnych.",
+  "Unavailable because the extension can’t be read.": "Niedostępne, ponieważ nie można odczytać rozszerzenia.",
+  "Review…": "Sprawdź…",
+  "Keep a process ready for new tabs": "Utrzymuj gotowy proces dla nowych kart",
+  "Opens new tabs faster, but uses more memory.": "Szybciej otwiera nowe karty, ale zużywa więcej pamięci.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Sterowanie przeglądarką padem: kursor, kliknięcia, przewijanie i skróty klawiszowe."
 }

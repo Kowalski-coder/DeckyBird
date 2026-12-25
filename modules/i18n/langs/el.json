@@ -146,7 +146,6 @@
   "Preinstalled": "Προεγκατεστημένο",
   "Installed": "Εγκατεστημένες",
   "No extensions installed.": "Δεν υπάρχουν εγκατεστημένες επεκτάσεις.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Οι επεκτάσεις δεν εκτελούνται σε ιδιωτικά παράθυρα. Εγκαθιστάτε επεκτάσεις μόνο από έμπιστα αρχεία.",
   "Auto-update userscripts": "Αυτόματη ενημέρωση σεναρίων",
   "Check for updates": "Έλεγχος για ενημερώσεις",
   "+ New script": "+ Νέο σενάριο",
@@ -220,5 +219,14 @@
   "Активно": "Ενεργό",
   "Отключено": "Απενεργοποιημένο",
   "Включено (требуется перезапуск)": "Ενεργοποιημένο (απαιτείται επανεκκίνηση)",
-  "Отключено (требуется перезапуск)": "Απενεργοποιημένο (απαιτείται επανεκκίνηση)"
+  "Отключено (требуется перезапуск)": "Απενεργοποιημένο (απαιτείται επανεκκίνηση)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Οι επεκτάσεις εκτελούνται σε ιδιωτικά παράθυρα μόνο αν το επιτρέψετε. Εγκαθιστάτε επεκτάσεις μόνο από αρχεία που εμπιστεύεστε: μια επέκταση μπορεί να διαβάζει και να αλλάζει τις σελίδες στις οποίες έχει πρόσβαση.",
+  "Run in private windows": "Εκτέλεση σε ιδιωτικά παράθυρα",
+  "Allows the extension to see and change what you do in private windows.": "Επιτρέπει στην επέκταση να βλέπει και να αλλάζει όσα κάνετε σε ιδιωτικά παράθυρα.",
+  "This extension doesn’t support private windows.": "Αυτή η επέκταση δεν υποστηρίζει ιδιωτικά παράθυρα.",
+  "Unavailable because the extension can’t be read.": "Μη διαθέσιμο επειδή δεν είναι δυνατή η ανάγνωση της επέκτασης.",
+  "Review…": "Έλεγχος…",
+  "Keep a process ready for new tabs": "Διατήρηση έτοιμης διεργασίας για νέες καρτέλες",
+  "Opens new tabs faster, but uses more memory.": "Ανοίγει νέες καρτέλες πιο γρήγορα, αλλά χρησιμοποιεί περισσότερη μνήμη.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Έλεγχος του προγράμματος περιήγησης με gamepad: δρομέας, κλικ, κύλιση και συντομεύσεις."
 }

@@ -146,7 +146,6 @@
   "Preinstalled": "Preinstalat",
   "Installed": "Instalate",
   "No extensions installed.": "Nicio extensie instalată.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Extensiile nu rulează în ferestrele private. Instalați doar extensii din fișiere de încredere.",
   "Auto-update userscripts": "Actualizare automată scripturi",
   "Check for updates": "Verifică actualizările",
   "+ New script": "+ Script nou",
@@ -220,5 +219,14 @@
   "Активно": "Activ",
   "Отключено": "Dezactivat",
   "Включено (требуется перезапуск)": "Activat (necesită repornire)",
-  "Отключено (требуется перезапуск)": "Dezactivat (necesită repornire)"
+  "Отключено (требуется перезапуск)": "Dezactivat (necesită repornire)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Extensiile rulează în ferestre private numai dacă permiți acest lucru. Instalează extensii doar din fișiere de încredere: o extensie poate citi și modifica paginile la care are acces.",
+  "Run in private windows": "Rulează în ferestre private",
+  "Allows the extension to see and change what you do in private windows.": "Permite extensiei să vadă și să modifice ce faci în ferestre private.",
+  "This extension doesn’t support private windows.": "Această extensie nu acceptă ferestre private.",
+  "Unavailable because the extension can’t be read.": "Indisponibil deoarece extensia nu poate fi citită.",
+  "Review…": "Examinează…",
+  "Keep a process ready for new tabs": "Păstrează un proces pregătit pentru file noi",
+  "Opens new tabs faster, but uses more memory.": "Deschide filele noi mai rapid, dar folosește mai multă memorie.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Controlează browserul cu un gamepad: cursor, clicuri, derulare și taste rapide."
 }

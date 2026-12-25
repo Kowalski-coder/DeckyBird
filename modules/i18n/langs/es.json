@@ -188,7 +188,6 @@
   "Preinstalled": "Preinstalado",
   "Installed": "Instaladas",
   "No extensions installed.": "No hay extensiones instaladas.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Las extensiones no se ejecutan en ventanas privadas. Instala solo extensiones de archivos de confianza.",
   "Auto-update userscripts": "Actualizar scripts automáticamente",
   "Check for updates": "Buscar actualizaciones",
   "+ New script": "+ Nuevo script",
@@ -262,5 +261,14 @@
   "Активно": "Activo",
   "Отключено": "Desactivado",
   "Включено (требуется перезапуск)": "Activado (requiere reinicio)",
-  "Отключено (требуется перезапуск)": "Desactivado (requiere reinicio)"
+  "Отключено (требуется перезапуск)": "Desactivado (requiere reinicio)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Las extensiones se ejecutan en ventanas privadas solo si lo permites. Instala extensiones únicamente desde archivos de confianza: una extensión puede leer y cambiar las páginas a las que tiene acceso.",
+  "Run in private windows": "Ejecutar en ventanas privadas",
+  "Allows the extension to see and change what you do in private windows.": "Permite que la extensión vea y cambie lo que haces en ventanas privadas.",
+  "This extension doesn’t support private windows.": "Esta extensión no admite ventanas privadas.",
+  "Unavailable because the extension can’t be read.": "No disponible porque no se puede leer la extensión.",
+  "Review…": "Revisar…",
+  "Keep a process ready for new tabs": "Mantener un proceso listo para nuevas pestañas",
+  "Opens new tabs faster, but uses more memory.": "Abre nuevas pestañas más rápido, pero usa más memoria.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Controla el navegador con un mando: cursor, clics, desplazamiento y atajos de teclado."
 }

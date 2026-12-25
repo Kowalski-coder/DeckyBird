@@ -172,7 +172,6 @@
   "Preinstalled": "預裝",
   "Installed": "已安裝",
   "No extensions installed.": "未安裝擴充功能。",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "擴充功能不會在私密視窗中執行。請僅從受信任的檔案安裝擴充功能。",
   "Auto-update userscripts": "自動更新腳本",
   "Check for updates": "檢查更新",
   "+ New script": "+ 新增腳本",
@@ -246,5 +245,14 @@
   "Активно": "已啟用",
   "Отключено": "已停用",
   "Включено (требуется перезапуск)": "已啟用（需要重新啟動）",
-  "Отключено (требуется перезапуск)": "已停用（需要重新啟動）"
+  "Отключено (требуется перезапуск)": "已停用（需要重新啟動）",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "僅在您允許的情況下，擴充功能才會在私密視窗中執行。請僅從您信任的檔案安裝擴充功能：擴充功能可能會讀取和變更其有權存取的頁面。",
+  "Run in private windows": "在私密視窗中執行",
+  "Allows the extension to see and change what you do in private windows.": "允許擴充功能檢視和變更您在私密視窗中的操作。",
+  "This extension doesn’t support private windows.": "此擴充功能不支援私密視窗。",
+  "Unavailable because the extension can’t be read.": "無法讀取此擴充功能，因此無法使用。",
+  "Review…": "檢視…",
+  "Keep a process ready for new tabs": "為新分頁保留備用程序",
+  "Opens new tabs faster, but uses more memory.": "加快新分頁開啟速度，但會佔用較多記憶體。",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "使用手把控制瀏覽器：游標、點擊、捲動與快捷鍵。"
 }

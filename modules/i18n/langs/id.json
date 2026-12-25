@@ -146,7 +146,6 @@
   "Preinstalled": "Terpasang bawaan",
   "Installed": "Terpasang",
   "No extensions installed.": "Tidak ada ekstensi terpasang.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Ekstensi tidak berjalan di jendela pribadi. Hanya pasang dari file yang Anda percaya.",
   "Auto-update userscripts": "Perbarui skrip otomatis",
   "Check for updates": "Periksa pembaruan",
   "+ New script": "+ Skrip baru",
@@ -220,5 +219,14 @@
   "Активно": "Aktif",
   "Отключено": "Nonaktif",
   "Включено (требуется перезапуск)": "Diaktifkan (perlu mulai ulang)",
-  "Отключено (требуется перезапуск)": "Dinonaktifkan (perlu mulai ulang)"
+  "Отключено (требуется перезапуск)": "Dinonaktifkan (perlu mulai ulang)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Ekstensi hanya berjalan di jendela pribadi jika Anda mengizinkannya. Pasang ekstensi hanya dari file yang Anda percaya: ekstensi dapat membaca dan mengubah halaman yang diaksesnya.",
+  "Run in private windows": "Jalankan di jendela pribadi",
+  "Allows the extension to see and change what you do in private windows.": "Mengizinkan ekstensi melihat dan mengubah aktivitas Anda di jendela pribadi.",
+  "This extension doesn’t support private windows.": "Ekstensi ini tidak mendukung jendela pribadi.",
+  "Unavailable because the extension can’t be read.": "Tidak tersedia karena ekstensi tidak dapat dibaca.",
+  "Review…": "Tinjau…",
+  "Keep a process ready for new tabs": "Siapkan proses untuk tab baru",
+  "Opens new tabs faster, but uses more memory.": "Membuka tab baru lebih cepat, tetapi menggunakan lebih banyak memori.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Kendalikan browser dengan gamepad: kursor, klik, gulir, dan pintasan keyboard."
 }

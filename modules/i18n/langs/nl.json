@@ -146,7 +146,6 @@
   "Preinstalled": "Vooraf geïnstalleerd",
   "Installed": "Geïnstalleerd",
   "No extensions installed.": "Geen extensies geïnstalleerd.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Extensies werken niet in privévensters. Installeer alleen extensies uit betrouwbare bestanden.",
   "Auto-update userscripts": "Scripts automatisch bijwerken",
   "Check for updates": "Controleren op updates",
   "+ New script": "+ Nieuw script",
@@ -220,5 +219,14 @@
   "Активно": "Actief",
   "Отключено": "Uitgeschakeld",
   "Включено (требуется перезапуск)": "Ingeschakeld (opnieuw opstarten vereist)",
-  "Отключено (требуется перезапуск)": "Uitgeschakeld (opnieuw opstarten vereist)"
+  "Отключено (требуется перезапуск)": "Uitgeschakeld (opnieuw opstarten vereist)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Extensies worden alleen in privévensters uitgevoerd als je dit toestaat. Installeer alleen extensies uit bestanden die je vertrouwt: een extensie kan de pagina’s waartoe zij toegang heeft lezen en wijzigen.",
+  "Run in private windows": "Uitvoeren in privévensters",
+  "Allows the extension to see and change what you do in private windows.": "Staat de extensie toe om te zien en te wijzigen wat je in privévensters doet.",
+  "This extension doesn’t support private windows.": "Deze extensie ondersteunt geen privévensters.",
+  "Unavailable because the extension can’t be read.": "Niet beschikbaar omdat de extensie niet kan worden gelezen.",
+  "Review…": "Bekijken…",
+  "Keep a process ready for new tabs": "Een proces gereedhouden voor nieuwe tabbladen",
+  "Opens new tabs faster, but uses more memory.": "Opent nieuwe tabbladen sneller, maar gebruikt meer geheugen.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Bedien de browser met een gamepad: cursor, klikken, scrollen en sneltoetsen."
 }

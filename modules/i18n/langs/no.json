@@ -146,7 +146,6 @@
   "Preinstalled": "Forhåndsinstallert",
   "Installed": "Installert",
   "No extensions installed.": "Ingen utvidelser installert.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Utvidelser kjører ikke i private vinduer. Installer bare utvidelser fra pålitelige filer.",
   "Auto-update userscripts": "Oppdater skript automatisk",
   "Check for updates": "Se etter oppdateringer",
   "+ New script": "+ Nytt skript",
@@ -220,5 +219,14 @@
   "Активно": "Aktiv",
   "Отключено": "Deaktivert",
   "Включено (требуется перезапуск)": "Aktivert (omstart kreves)",
-  "Отключено (требуется перезапуск)": "Deaktivert (omstart kreves)"
+  "Отключено (требуется перезапуск)": "Deaktivert (omstart kreves)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Utvidelser kjører bare i private vinduer hvis du tillater det. Installer bare utvidelser fra filer du stoler på: en utvidelse kan lese og endre sidene den har tilgang til.",
+  "Run in private windows": "Kjør i private vinduer",
+  "Allows the extension to see and change what you do in private windows.": "Lar utvidelsen se og endre det du gjør i private vinduer.",
+  "This extension doesn’t support private windows.": "Denne utvidelsen støtter ikke private vinduer.",
+  "Unavailable because the extension can’t be read.": "Utilgjengelig fordi utvidelsen ikke kan leses.",
+  "Review…": "Gjennomgå…",
+  "Keep a process ready for new tabs": "Hold en prosess klar for nye faner",
+  "Opens new tabs faster, but uses more memory.": "Åpner nye faner raskere, men bruker mer minne.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Styr nettleseren med en spillkontroller: peker, klikk, rulling og hurtigtaster."
 }

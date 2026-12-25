@@ -264,8 +264,8 @@
             </div>
 
             <p class="description">
-                Extensions do not run in private windows. Only install extensions from files that you trust: an extension
-                may read and change the pages it has access to.
+                Extensions run in private windows only if you allow it. Only install extensions from files that you
+                trust: an extension may read and change the pages it has access to.
             </p>
         </div>
 
@@ -566,7 +566,7 @@
             function renderDeckyState() {
                 if (!currentState) return;
                 preinstalledElement.replaceChildren();
-                const bOrder = ["vot", "deckyshield"];
+                const bOrder = ["vot", "deckyshield", "deckybird-input"];
                 for (const id of bOrder) {
                     const ext = currentState.builtins?.[id];
                     if (!ext) continue;
@@ -588,6 +588,8 @@
                         stat = `${tr("Заблокировано: {n}").replace("{n}", ext.blocked_count || 0)} • ${tr("Кэш: {n}").replace("{n}", ext.hits || 0)} • ${tr("Трекеров: {t}").replace("{t}", Object.keys(ext.domains || {}).length)}`;
                     } else if (id === "vot") {
                         stat = tr("Видео-перевод активен");
+                    } else if (id === "deckybird-input") {
+                        stat = tr(ext.enabled ? "Активно" : "Отключено");
                     }
 
                     row.querySelector(".extension-detail").textContent = `${tr("Version")} ${ext.version} · ${stat}`;

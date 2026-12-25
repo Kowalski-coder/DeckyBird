@@ -216,7 +216,6 @@
   "Preinstalled": "Попередньо встановлено",
   "Installed": "Встановлено",
   "No extensions installed.": "Немає встановлених розширень.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Розширення не працюють у приватних вікнах. Встановлюйте розширення лише з перевірених файлів: розширення може читати та змінювати сторінки, до яких має доступ.",
   "Auto-update userscripts": "Автооновлення скриптів",
   "Check for updates": "Перевірити оновлення",
   "+ New script": "+ Новий скрипт",
@@ -290,5 +289,14 @@
   "Активно": "Активно",
   "Отключено": "Вимкнено",
   "Включено (требуется перезапуск)": "Увімкнено (потрібен перезапуск)",
-  "Отключено (требуется перезапуск)": "Вимкнено (потрібен перезапуск)"
+  "Отключено (требуется перезапуск)": "Вимкнено (потрібен перезапуск)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Розширення працюють у приватних вікнах лише якщо ви це дозволите. Встановлюйте розширення лише з перевірених файлів: розширення може читати й змінювати сторінки, до яких має доступ.",
+  "Run in private windows": "Запускати у приватних вікнах",
+  "Allows the extension to see and change what you do in private windows.": "Дозволяє розширенню бачити й змінювати ваші дії у приватних вікнах.",
+  "This extension doesn’t support private windows.": "Це розширення не підтримує приватні вікна.",
+  "Unavailable because the extension can’t be read.": "Недоступно, оскільки не вдалося прочитати розширення.",
+  "Review…": "Переглянути…",
+  "Keep a process ready for new tabs": "Тримати процес напоготові для нових вкладок",
+  "Opens new tabs faster, but uses more memory.": "Прискорює відкриття нових вкладок, але використовує більше пам’яті.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Керування браузером із геймпада: курсор, кліки, прокручування та гарячі клавіші."
 }

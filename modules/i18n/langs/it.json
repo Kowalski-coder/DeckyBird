@@ -184,7 +184,6 @@
   "Preinstalled": "Preinstallato",
   "Installed": "Installate",
   "No extensions installed.": "Nessuna estensione installata.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Le estensioni non funzionano nelle finestre private. Installa solo estensioni da file di cui ti fidi.",
   "Auto-update userscripts": "Aggiorna automaticamente gli script",
   "Check for updates": "Controlla aggiornamenti",
   "+ New script": "+ Nuovo script",
@@ -258,5 +257,14 @@
   "Активно": "Attivo",
   "Отключено": "Disattivato",
   "Включено (требуется перезапуск)": "Attivato (riavvio richiesto)",
-  "Отключено (требуется перезапуск)": "Disattivato (riavvio richiesto)"
+  "Отключено (требуется перезапуск)": "Disattivato (riavvio richiesto)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Le estensioni vengono eseguite nelle finestre private solo se lo consenti. Installa estensioni solo da file di cui ti fidi: un’estensione può leggere e modificare le pagine a cui ha accesso.",
+  "Run in private windows": "Esegui nelle finestre private",
+  "Allows the extension to see and change what you do in private windows.": "Consente all’estensione di vedere e modificare ciò che fai nelle finestre private.",
+  "This extension doesn’t support private windows.": "Questa estensione non supporta le finestre private.",
+  "Unavailable because the extension can’t be read.": "Non disponibile perché non è possibile leggere l’estensione.",
+  "Review…": "Esamina…",
+  "Keep a process ready for new tabs": "Mantieni un processo pronto per le nuove schede",
+  "Opens new tabs faster, but uses more memory.": "Apre le nuove schede più velocemente, ma usa più memoria.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Controlla il browser con il gamepad: cursore, clic, scorrimento e scorciatoie."
 }

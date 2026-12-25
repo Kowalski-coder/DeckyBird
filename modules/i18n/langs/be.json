@@ -184,7 +184,6 @@
   "Preinstalled": "Прадусталявана",
   "Installed": "Усталявана",
   "No extensions installed.": "Няма ўсталяваных пашырэнняў.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Пашырэнні не працуюць у прыватных вокнах. Усталёўвайце пашырэнні толькі з правераных файлаў.",
   "Auto-update userscripts": "Аўтаабнаўленне скрыптоў",
   "Check for updates": "Праверыць абнаўленні",
   "+ New script": "+ Новы скрыпт",
@@ -258,5 +257,14 @@
   "Активно": "Актыўна",
   "Отключено": "Адключана",
   "Включено (требуется перезапуск)": "Уключана (патрэбны перазапуск)",
-  "Отключено (требуется перезапуск)": "Адключана (патрэбны перазапуск)"
+  "Отключено (требуется перезапуск)": "Адключана (патрэбны перазапуск)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Пашырэнні працуюць у прыватных вокнах толькі калі вы гэта дазволіце. Усталёўвайце пашырэнні толькі з правераных файлаў: пашырэнне можа чытаць і змяняць старонкі, да якіх мае доступ.",
+  "Run in private windows": "Запускаць у прыватных вокнах",
+  "Allows the extension to see and change what you do in private windows.": "Дазваляе пашырэнню бачыць і змяняць вашы дзеянні ў прыватных вокнах.",
+  "This extension doesn’t support private windows.": "Гэта пашырэнне не падтрымлівае прыватныя вокны.",
+  "Unavailable because the extension can’t be read.": "Недаступна, бо не ўдалося прачытаць пашырэнне.",
+  "Review…": "Праверыць…",
+  "Keep a process ready for new tabs": "Трымаць працэс напагатове для новых укладак",
+  "Opens new tabs faster, but uses more memory.": "Паскарае адкрыццё новых укладак, але выкарыстоўвае больш памяці.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Кіраванне браўзерам з геймпада: курсор, клікі, пракрутка і гарачыя клавішы."
 }

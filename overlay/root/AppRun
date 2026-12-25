@@ -366,10 +366,26 @@ wm.ensure_launcher_script()
 " >/dev/null 2>&1 || true
 fi
 
-# Start background gamepad controller daemon
+# Start background gamepad controller daemon (respects DeckyBird Input extension & DECKYBIRD_NO_CONTROLLER)
 CONTROLLER_PID=""
-if [ -x "${CURRENTDIR}/usr/bin/deckybird-controller" ] && ! pgrep -f "decky.*-controller" >/dev/null 2>&1; then
-    "${CURRENTDIR}/usr/bin/deckybird-controller" >/dev/null 2>&1 &
+export DECKYBIRD_CONTROLLER_BIN="${CURRENTDIR}/usr/bin/deckybird-controller"
+CTRL_ENABLED="1"
+if [ "${DECKYBIRD_NO_CONTROLLER:-0}" = "1" ]; then
+    CTRL_ENABLED="0"
+elif [ -f "${HOME}/.local/share/deckybird/extensions_state.json" ]; then
+    CTRL_ENABLED="$(python3 -c '
+import json, os, sys
+p = os.path.expanduser("~/.local/share/deckybird/extensions_state.json")
+try:
+    with open(p, "r", encoding="utf-8") as f:
+        st = json.load(f)
+    print("1" if st.get("builtins", {}).get("deckybird-input", {}).get("enabled", True) else "0")
+except Exception:
+    print("1")
+' 2>/dev/null || echo "1")"
+fi
+if [ "$CTRL_ENABLED" = "1" ] && [ -x "${DECKYBIRD_CONTROLLER_BIN}" ] && ! pgrep -f "decky.*-controller" >/dev/null 2>&1; then
+    "${DECKYBIRD_CONTROLLER_BIN}" >/dev/null 2>&1 &
     CONTROLLER_PID=$!
 fi
 

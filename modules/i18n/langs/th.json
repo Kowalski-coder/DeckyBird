@@ -146,7 +146,6 @@
   "Preinstalled": "ติดตั้งล่วงหน้า",
   "Installed": "ติดตั้งแล้ว",
   "No extensions installed.": "ไม่มีส่วนขยายที่ติดตั้ง",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "ส่วนขยายไม่ทำงานในหน้าต่างส่วนตัว ติดตั้งเฉพาะจากไฟล์ที่เชื่อถือเท่านั้น",
   "Auto-update userscripts": "อัปเดตสคริปต์อัตโนมัติ",
   "Check for updates": "ตรวจสอบการอัปเดต",
   "+ New script": "+ สคริปต์ใหม่",
@@ -220,5 +219,14 @@
   "Активно": "ใช้งานอยู่",
   "Отключено": "ปิดใช้งาน",
   "Включено (требуется перезапуск)": "เปิดใช้งาน (ต้องรีสตาร์ท)",
-  "Отключено (требуется перезапуск)": "ปิดใช้งาน (ต้องรีสตาร์ท)"
+  "Отключено (требуется перезапуск)": "ปิดใช้งาน (ต้องรีสตาร์ท)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "ส่วนขยายจะทำงานในหน้าต่างส่วนตัวก็ต่อเมื่อคุณอนุญาตเท่านั้น ติดตั้งส่วนขยายจากไฟล์ที่คุณเชื่อถือเท่านั้น: ส่วนขยายอาจอ่านและเปลี่ยนแปลงหน้าที่เข้าถึงได้",
+  "Run in private windows": "ทำงานในหน้าต่างส่วนตัว",
+  "Allows the extension to see and change what you do in private windows.": "อนุญาตให้ส่วนขยายเห็นและเปลี่ยนแปลงสิ่งที่คุณทำในหน้าต่างส่วนตัว",
+  "This extension doesn’t support private windows.": "ส่วนขยายนี้ไม่รองรับหน้าต่างส่วนตัว",
+  "Unavailable because the extension can’t be read.": "ไม่พร้อมใช้งานเนื่องจากไม่สามารถอ่านส่วนขยายได้",
+  "Review…": "ตรวจสอบ…",
+  "Keep a process ready for new tabs": "เตรียมโปรเซสให้พร้อมสำหรับแท็บใหม่",
+  "Opens new tabs faster, but uses more memory.": "เปิดแท็บใหม่ได้เร็วขึ้น แต่ใช้หน่วยความจำมากขึ้น",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "ควบคุมเบราว์เซอร์ด้วยจอยเกม: เคอร์เซอร์ คลิก เลื่อน และปุ่มลัด"
 }

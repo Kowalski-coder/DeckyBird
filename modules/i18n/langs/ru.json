@@ -427,7 +427,6 @@
   "Preinstalled": "Предустановлено",
   "Installed": "Установлено",
   "No extensions installed.": "Нет установленных расширений.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Расширения не работают в приватных окнах. Устанавливайте расширения только из проверенных файлов: расширение может читать и изменять страницы, к которым имеет доступ.",
   "Auto-update userscripts": "Автообновление скриптов",
   "+ New script": "+ Новый скрипт",
   "Paste direct link to .user.js (GitHub, GreasyFork, etc.)…": "Вставьте прямую ссылку на .user.js (GitHub, GreasyFork и т.д.)…",
@@ -500,5 +499,14 @@
   "Активно": "Активно",
   "Отключено": "Отключено",
   "Включено (требуется перезапуск)": "Включено (требуется перезапуск)",
-  "Отключено (требуется перезапуск)": "Отключено (требуется перезапуск)"
+  "Отключено (требуется перезапуск)": "Отключено (требуется перезапуск)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Расширения работают в приватных окнах, только если вы это разрешите. Устанавливайте расширения только из проверенных файлов: расширение может читать и изменять страницы, к которым имеет доступ.",
+  "Run in private windows": "Запускать в приватных окнах",
+  "Allows the extension to see and change what you do in private windows.": "Позволяет расширению видеть и изменять ваши действия в приватных окнах.",
+  "This extension doesn’t support private windows.": "Это расширение не поддерживает приватные окна.",
+  "Unavailable because the extension can’t be read.": "Недоступно, так как не удалось прочитать расширение.",
+  "Review…": "Проверить…",
+  "Keep a process ready for new tabs": "Держать процесс наготове для новых вкладок",
+  "Opens new tabs faster, but uses more memory.": "Ускоряет открытие новых вкладок, но расходует больше памяти.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши."
 }

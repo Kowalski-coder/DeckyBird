@@ -150,6 +150,13 @@ def _default_state() -> dict:
                 },
                 "domains": {},  # domain -> "block" | "cookieblock" | "allow"
             },
+            "deckybird-input": {
+                "id": "deckybird-input",
+                "name": "DeckyBird Input",
+                "version": "1.0",
+                "description": "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.",
+                "enabled": True,
+            },
         },
         "custom": {},
     }

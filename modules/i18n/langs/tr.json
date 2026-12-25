@@ -172,7 +172,6 @@
   "Preinstalled": "Önceden Yüklü",
   "Installed": "Yüklü",
   "No extensions installed.": "Yüklü uzantı yok.",
-  "Extensions do not run in private windows. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Uzantılar gizli pencerelerde çalışmaz. Yalnızca güvendiğiniz dosyalardan uzantı yükleyin.",
   "Auto-update userscripts": "Betikleri otomatik güncelle",
   "Check for updates": "Güncellemeleri denetle",
   "+ New script": "+ Yeni betik",
@@ -246,5 +245,14 @@
   "Активно": "Etkin",
   "Отключено": "Devre dışı",
   "Включено (требуется перезапуск)": "Etkin (yeniden başlatma gerekli)",
-  "Отключено (требуется перезапуск)": "Devre dışı (yeniden başlatma gerekli)"
+  "Отключено (требуется перезапуск)": "Devre dışı (yeniden başlatma gerekli)",
+  "Extensions run in private windows only if you allow it. Only install extensions from files that you trust: an extension may read and change the pages it has access to.": "Uzantılar yalnızca izin verirseniz gizli pencerelerde çalışır. Yalnızca güvendiğiniz dosyalardan uzantı yükleyin: bir uzantı erişebildiği sayfaları okuyabilir ve değiştirebilir.",
+  "Run in private windows": "Gizli pencerelerde çalıştır",
+  "Allows the extension to see and change what you do in private windows.": "Uzantının gizli pencerelerde yaptıklarınızı görmesine ve değiştirmesine izin verir.",
+  "This extension doesn’t support private windows.": "Bu uzantı gizli pencereleri desteklemiyor.",
+  "Unavailable because the extension can’t be read.": "Uzantı okunamadığı için kullanılamıyor.",
+  "Review…": "İncele…",
+  "Keep a process ready for new tabs": "Yeni sekmeler için bir işlem hazır tut",
+  "Opens new tabs faster, but uses more memory.": "Yeni sekmeleri daha hızlı açar ancak daha fazla bellek kullanır.",
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Tarayıcıyı oyun kumandasıyla kontrol edin: imleç, tıklama, kaydırma ve kısayollar."
 }
