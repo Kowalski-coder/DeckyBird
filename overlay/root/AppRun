@@ -170,7 +170,13 @@ fi
 
 # Register desktop entry & icon for SteamOS / KDE (including .torrent and magnet handlers)
 mkdir -p "${HOME}/.local/share/applications" "${HOME}/.local/share/icons/hicolor/128x128/apps" 2>/dev/null || true
-if [ -w "${HOME}/.local/share/applications" ] && [ -f "${CURRENTDIR}/net.deckybird.DeckyBird.desktop" ]; then
+SYS_DESKTOP=""
+if [ -f "/usr/share/applications/net.deckybird.DeckyBird.desktop" ]; then
+    SYS_DESKTOP="/usr/share/applications/net.deckybird.DeckyBird.desktop"
+elif [ -f "/usr/local/share/applications/net.deckybird.DeckyBird.desktop" ]; then
+    SYS_DESKTOP="/usr/local/share/applications/net.deckybird.DeckyBird.desktop"
+fi
+if [ -z "$SYS_DESKTOP" ] && [ -w "${HOME}/.local/share/applications" ] && [ -f "${CURRENTDIR}/net.deckybird.DeckyBird.desktop" ]; then
     EXEC_TARGET="${APPIMAGE:-${CURRENTDIR}/AppRun}"
     DESKTOP_OUT="${HOME}/.local/share/applications/net.deckybird.DeckyBird.desktop"
     sed "s|^Exec=.*|Exec=\"${EXEC_TARGET}\" %U|" "${CURRENTDIR}/net.deckybird.DeckyBird.desktop" > "$DESKTOP_OUT" 2>/dev/null || true
@@ -180,6 +186,8 @@ if [ -w "${HOME}/.local/share/applications" ] && [ -f "${CURRENTDIR}/net.deckybi
     if command -v update-desktop-database >/dev/null 2>&1; then
         LD_LIBRARY_PATH="${DECKYBIRD_ORIG_LD_LIBRARY_PATH/#__UNSET__/}" update-desktop-database "${HOME}/.local/share/applications" 2>/dev/null || true
     fi
+fi
+if [ -n "$SYS_DESKTOP" ] || [ -f "${HOME}/.local/share/applications/net.deckybird.DeckyBird.desktop" ]; then
     if command -v xdg-mime >/dev/null 2>&1; then
         LD_LIBRARY_PATH="${DECKYBIRD_ORIG_LD_LIBRARY_PATH/#__UNSET__/}" xdg-mime default net.deckybird.DeckyBird.desktop application/x-bittorrent 2>/dev/null || true
         LD_LIBRARY_PATH="${DECKYBIRD_ORIG_LD_LIBRARY_PATH/#__UNSET__/}" xdg-mime default net.deckybird.DeckyBird.desktop x-scheme-handler/magnet 2>/dev/null || true
