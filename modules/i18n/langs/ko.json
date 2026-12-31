@@ -150,7 +150,7 @@
   "Quit": "종료",
   "Exit": "종료",
   "Cut": "잘라내기",
-  "Copy": "복사",
+  "Copy": "사본",
   "Paste": "붙여넣기",
   "Delete": "삭제",
   "Save": "저장",
@@ -254,5 +254,12 @@
   "Review…": "검토…",
   "Keep a process ready for new tabs": "새 탭을 위한 프로세스 대기 유지",
   "Opens new tabs faster, but uses more memory.": "새 탭을 더 빠르게 열지만 메모리를 더 많이 사용합니다.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "게임패드로 브라우저 제어: 커서, 클릭, 스크롤 및 단축키."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "게임패드로 브라우저 제어: 커서, 클릭, 스크롤 및 단축키.",
+  "Install or update from file…": "파일에서 설치 또는 업데이트…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "설치된 확장 프로그램을 업데이트하려면 파일에서 새 버전을 설치하세요. 기존 버전을 먼저 제거하면 데이터가 삭제되므로 제거할 필요가 없습니다.",
+  "Allow user scripts": "사용자 스크립트 허용",
+  "Loaded from a folder until Ladybird closes.": "Ladybird를 닫을 때까지 폴더에서 로드됩니다.",
+  "Unsigned extensions are blocked in Advanced settings.": "서명되지 않은 확장 프로그램은 고급 설정에서 차단되어 있습니다.",
+  "Not running. A copy loaded from a folder is in use.": "실행 중이 아닙니다. 폴더에서 로드된 사본이 사용 중입니다.",
+  "Works in all windows, including private windows.": "시크릿 창을 포함한 모든 창에서 작동합니다."
 }

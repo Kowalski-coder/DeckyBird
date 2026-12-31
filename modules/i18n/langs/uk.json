@@ -172,7 +172,7 @@
   "Move to New Window": "Перемістити в нове вікно",
   "Search Tabs…": "Пошук по вкладках…",
   "Cut": "Вирізати",
-  "Copy": "Копіювати",
+  "Copy": "Копія",
   "Paste": "Вставити",
   "Delete": "Видалити",
   "Select All": "Виділити все",
@@ -298,5 +298,12 @@
   "Review…": "Переглянути…",
   "Keep a process ready for new tabs": "Тримати процес напоготові для нових вкладок",
   "Opens new tabs faster, but uses more memory.": "Прискорює відкриття нових вкладок, але використовує більше пам’яті.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Керування браузером із геймпада: курсор, кліки, прокручування та гарячі клавіші."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Керування браузером із геймпада: курсор, кліки, прокручування та гарячі клавіші.",
+  "Install or update from file…": "Встановити або оновити з файлу…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Щоб оновити встановлене розширення, встановіть його нову версію з файлу. Видаляти стару версію не потрібно — інакше дані розширення буде втрачено.",
+  "Allow user scripts": "Дозволити скрипти користувача",
+  "Loaded from a folder until Ladybird closes.": "Завантажено з теки до закриття Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Непідписані розширення заблоковано в розділі «Додатково».",
+  "Not running. A copy loaded from a folder is in use.": "Не працює. Використовується копія, завантажена з теки.",
+  "Works in all windows, including private windows.": "Працює в усіх вікнах, включно з приватними."
 }

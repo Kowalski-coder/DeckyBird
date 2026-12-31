@@ -172,7 +172,7 @@
   "Move to New Window": "In neues Fenster verschieben",
   "Search Tabs…": "Tabs durchsuchen…",
   "Cut": "Ausschneiden",
-  "Copy": "Kopieren",
+  "Copy": "Kopie",
   "Paste": "Einfügen",
   "Delete": "Löschen",
   "Select All": "Alles auswählen",
@@ -297,5 +297,12 @@
   "Review…": "Überprüfen…",
   "Keep a process ready for new tabs": "Einen Prozess für neue Tabs bereithalten",
   "Opens new tabs faster, but uses more memory.": "Öffnet neue Tabs schneller, verbraucht aber mehr Arbeitsspeicher.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Browser per Gamepad steuern: Mauszeiger, Klicks, Scrollen und Tastenkürzel."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Browser per Gamepad steuern: Mauszeiger, Klicks, Scrollen und Tastenkürzel.",
+  "Install or update from file…": "Aus Datei installieren oder aktualisieren…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Um eine installierte Erweiterung zu aktualisieren, installieren Sie die neue Version aus einer Datei. Die alte Version muss nicht vorher entfernt werden, da sonst ihre Daten gelöscht würden.",
+  "Allow user scripts": "Benutzerskripte zulassen",
+  "Loaded from a folder until Ladybird closes.": "Aus einem Ordner geladen, bis Ladybird geschlossen wird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Nicht signierte Erweiterungen sind in den erweiterten Einstellungen blockiert.",
+  "Not running. A copy loaded from a folder is in use.": "Läuft nicht. Es wird eine aus einem Ordner geladene Kopie verwendet.",
+  "Works in all windows, including private windows.": "Funktioniert in allen Fenstern, einschließlich privater Fenster."
 }

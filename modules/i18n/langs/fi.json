@@ -228,5 +228,13 @@
   "Review…": "Tarkista…",
   "Keep a process ready for new tabs": "Pidä prosessi valmiina uusille välilehdille",
   "Opens new tabs faster, but uses more memory.": "Avaa uudet välilehdet nopeammin, mutta käyttää enemmän muistia.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Ohjaa selainta peliohjaimella: osoitin, napsautukset, vieritys ja pikanäppäimet."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Ohjaa selainta peliohjaimella: osoitin, napsautukset, vieritys ja pikanäppäimet.",
+  "Install or update from file…": "Asenna tai päivitä tiedostosta…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Päivitä asennettu laajennus asentamalla sen uusi versio tiedostosta. Vanhaa ei tarvitse poistaa ensin, sillä se tyhjentäisi laajennuksen tiedot.",
+  "Allow user scripts": "Salli käyttäjäskriptit",
+  "Loaded from a folder until Ladybird closes.": "Ladattu kansiosta, kunnes Ladybird suljetaan.",
+  "Unsigned extensions are blocked in Advanced settings.": "Allekirjoittamattomat laajennukset on estetty lisäasetuksissa.",
+  "Not running. A copy loaded from a folder is in use.": "Ei käynnissä. Käytössä on kansiosta ladattu kopio.",
+  "Copy": "Kopio",
+  "Works in all windows, including private windows.": "Toimii kaikissa ikkunoissa, myös yksityisissä ikkunoissa."
 }

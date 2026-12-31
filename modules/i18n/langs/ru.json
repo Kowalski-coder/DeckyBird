@@ -508,5 +508,13 @@
   "Review…": "Проверить…",
   "Keep a process ready for new tabs": "Держать процесс наготове для новых вкладок",
   "Opens new tabs faster, but uses more memory.": "Ускоряет открытие новых вкладок, но расходует больше памяти.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.",
+  "Install or update from file…": "Установить или обновить из файла…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Чтобы обновить установленное расширение, установите его новую версию из файла. Удалять старую версию не нужно — иначе данные расширения сотрутся.",
+  "Allow user scripts": "Разрешить пользовательские скрипты",
+  "Loaded from a folder until Ladybird closes.": "Загружено из папки до закрытия Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Неподписанные расширения заблокированы в разделе «Дополнительно».",
+  "Not running. A copy loaded from a folder is in use.": "Не работает. Используется копия, загруженная из папки.",
+  "Copy": "Копия",
+  "Works in all windows, including private windows.": "Работает во всех окнах, включая приватные."
 }

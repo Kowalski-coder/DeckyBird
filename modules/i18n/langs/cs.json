@@ -228,5 +228,13 @@
   "Review…": "Zkontrolovat…",
   "Keep a process ready for new tabs": "Udržovat připravený proces pro nové karty",
   "Opens new tabs faster, but uses more memory.": "Otevírá nové karty rychleji, ale využívá více paměti.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Ovládání prohlížeče gamepadem: kurzor, klikání, posouvání a klávesové zkratky."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Ovládání prohlížeče gamepadem: kurzor, klikání, posouvání a klávesové zkratky.",
+  "Install or update from file…": "Nainstalovat nebo aktualizovat ze souboru…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Chcete-li aktualizovat nainstalované rozšíření, nainstalujte jeho novou verzi ze souboru. Starou verzi není třeba odstraňovat, jinak by se smazala její data.",
+  "Allow user scripts": "Povolit uživatelské skripty",
+  "Loaded from a folder until Ladybird closes.": "Načteno ze složky do zavření Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Nepodepsaná rozšíření jsou v rozšířeném nastavení zablokována.",
+  "Not running. A copy loaded from a folder is in use.": "Neběží. Používá se kopie načtená ze složky.",
+  "Copy": "Kopie",
+  "Works in all windows, including private windows.": "Funguje ve všech oknech, včetně soukromých."
 }

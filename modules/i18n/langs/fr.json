@@ -169,7 +169,7 @@
   "Unload Tab": "Décharger l'onglet",
   "Search Tabs…": "Rechercher dans les onglets…",
   "Cut": "Couper",
-  "Copy": "Copier",
+  "Copy": "Copie",
   "Paste": "Coller",
   "Delete": "Supprimer",
   "Select All": "Tout sélectionner",
@@ -292,5 +292,12 @@
   "Review…": "Examiner…",
   "Keep a process ready for new tabs": "Garder un processus prêt pour les nouveaux onglets",
   "Opens new tabs faster, but uses more memory.": "Ouvre les nouveaux onglets plus rapidement, mais utilise plus de mémoire.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Contrôler le navigateur à la manette : curseur, clics, défilement et raccourcis."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Contrôler le navigateur à la manette : curseur, clics, défilement et raccourcis.",
+  "Install or update from file…": "Installer ou mettre à jour depuis un fichier…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Pour mettre à jour une extension installée, installez sa nouvelle version depuis un fichier. Il n’est pas nécessaire de supprimer l’ancienne version, ce qui effacerait ses données.",
+  "Allow user scripts": "Autoriser les scripts utilisateur",
+  "Loaded from a folder until Ladybird closes.": "Chargée depuis un dossier jusqu’à la fermeture de Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Les extensions non signées sont bloquées dans les paramètres avancés.",
+  "Not running. A copy loaded from a folder is in use.": "Ne fonctionne pas. Une copie chargée depuis un dossier est utilisée.",
+  "Works in all windows, including private windows.": "Fonctionne dans toutes les fenêtres, y compris les fenêtres privées."
 }

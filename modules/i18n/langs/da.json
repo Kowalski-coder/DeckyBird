@@ -228,5 +228,13 @@
   "Review…": "Gennemgå…",
   "Keep a process ready for new tabs": "Hold en proces klar til nye faner",
   "Opens new tabs faster, but uses more memory.": "Åbner nye faner hurtigere, men bruger mere hukommelse.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Styr browseren med en gamepad: markør, klik, rulning og genvejstaster."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Styr browseren med en gamepad: markør, klik, rulning og genvejstaster.",
+  "Install or update from file…": "Installer eller opdater fra fil…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "For at opdatere en installeret udvidelse skal du installere den nye version fra en fil. Det er ikke nødvendigt at fjerne den gamle først, da det ville slette udvidelsens data.",
+  "Allow user scripts": "Tillad brugerscripts",
+  "Loaded from a folder until Ladybird closes.": "Indlæst fra en mappe, indtil Ladybird lukkes.",
+  "Unsigned extensions are blocked in Advanced settings.": "Usignerede udvidelser er blokeret i Avancerede indstillinger.",
+  "Not running. A copy loaded from a folder is in use.": "Kører ikke. En kopi indlæst fra en mappe er i brug.",
+  "Copy": "Kopi",
+  "Works in all windows, including private windows.": "Virker i alle vinduer, inklusive private vinduer."
 }

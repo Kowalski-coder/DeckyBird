@@ -228,5 +228,13 @@
   "Review…": "Ellenőrzés…",
   "Keep a process ready for new tabs": "Folyamat készenlétben tartása új lapokhoz",
   "Opens new tabs faster, but uses more memory.": "Gyorsabban nyitja meg az új lapokat, de több memóriát használ.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "A böngésző irányítása kontrollerrel: kurzor, kattintások, görgetés és gyorsbillentyűk."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "A böngésző irányítása kontrollerrel: kurzor, kattintások, görgetés és gyorsbillentyűk.",
+  "Install or update from file…": "Telepítés vagy frissítés fájlból…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Egy telepített bővítmény frissítéséhez telepítse az új verzióját fájlból. Nem szükséges előbb eltávolítani a régit, mert az törölné a bővítmény adatait.",
+  "Allow user scripts": "Felhasználói szkriptek engedélyezése",
+  "Loaded from a folder until Ladybird closes.": "Mappából betöltve a Ladybird bezárásáig.",
+  "Unsigned extensions are blocked in Advanced settings.": "Az aláíratlan bővítmények le vannak tiltva a Speciális beállításokban.",
+  "Not running. A copy loaded from a folder is in use.": "Nem fut. Egy mappából betöltött másolat van használatban.",
+  "Copy": "Másolat",
+  "Works in all windows, including private windows.": "Minden ablakban működik, beleértve a privát ablakokat is."
 }

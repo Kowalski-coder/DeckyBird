@@ -228,5 +228,13 @@
   "Review…": "Έλεγχος…",
   "Keep a process ready for new tabs": "Διατήρηση έτοιμης διεργασίας για νέες καρτέλες",
   "Opens new tabs faster, but uses more memory.": "Ανοίγει νέες καρτέλες πιο γρήγορα, αλλά χρησιμοποιεί περισσότερη μνήμη.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Έλεγχος του προγράμματος περιήγησης με gamepad: δρομέας, κλικ, κύλιση και συντομεύσεις."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Έλεγχος του προγράμματος περιήγησης με gamepad: δρομέας, κλικ, κύλιση και συντομεύσεις.",
+  "Install or update from file…": "Εγκατάσταση ή ενημέρωση από αρχείο…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Για να ενημερώσετε μια εγκατεστημένη επέκταση, εγκαταστήστε τη νέα της έκδοση από αρχείο. Δεν χρειάζεται να αφαιρέσετε πρώτα την παλιά, καθώς αυτό θα διέγραφε τα δεδομένα της.",
+  "Allow user scripts": "Να επιτρέπονται δέσμες ενεργειών χρήστη",
+  "Loaded from a folder until Ladybird closes.": "Φορτώθηκε από φάκελο μέχρι να κλείσει το Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Οι ανυπόγραφες επεκτάσεις είναι αποκλεισμένες στις ρυθμίσεις Για προχωρημένους.",
+  "Not running. A copy loaded from a folder is in use.": "Δεν εκτελείται. Χρησιμοποιείται ένα αντίγραφο που φορτώθηκε από φάκελο.",
+  "Copy": "Αντίγραφο",
+  "Works in all windows, including private windows.": "Λειτουργεί σε όλα τα παράθυρα, συμπεριλαμβανομένων των ιδιωτικών."
 }

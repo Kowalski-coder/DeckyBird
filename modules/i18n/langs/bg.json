@@ -228,5 +228,13 @@
   "Review…": "Преглед…",
   "Keep a process ready for new tabs": "Поддържай процес готов за нови раздели",
   "Opens new tabs faster, but uses more memory.": "Отваря новите раздели по-бързо, но използва повече памет.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Управление на браузъра с геймпад: курсор, кликвания, превъртане и клавишни комбинации."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Управление на браузъра с геймпад: курсор, кликвания, превъртане и клавишни комбинации.",
+  "Install or update from file…": "Инсталиране или обновяване от файл…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "За да обновите инсталирано разширение, инсталирайте новата му версия от файл. Не е нужно първо да премахвате старата, защото това ще изтрие данните му.",
+  "Allow user scripts": "Разрешаване на потребителски скриптове",
+  "Loaded from a folder until Ladybird closes.": "Заредено от папка до затварянето на Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Неподписаните разширения са блокирани в разширените настройки.",
+  "Not running. A copy loaded from a folder is in use.": "Не работи. Използва се копие, заредено от папка.",
+  "Copy": "Копие",
+  "Works in all windows, including private windows.": "Работи във всички прозорци, включително частните."
 }

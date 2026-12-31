@@ -92,6 +92,18 @@
                 gap: 6px;
             }
 
+            .extension-private,
+            .extension-user-scripts {
+                margin-top: 6px;
+            }
+
+            .extension-controls {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                flex-shrink: 0;
+            }
+
             .extension-permissions {
                 margin-top: 6px;
                 font-size: 12px;
@@ -243,7 +255,7 @@
     <body>
         <header>
             <h1>Extensions</h1>
-            <button id="install" class="primary-button">Install from file…</button>
+            <button id="install" class="primary-button">Install or update from file…</button>
         </header>
 
         <div class="tabs">
@@ -266,6 +278,10 @@
             <p class="description">
                 Extensions run in private windows only if you allow it. Only install extensions from files that you
                 trust: an extension may read and change the pages it has access to.
+            </p>
+            <p class="description">
+                To update an installed extension, install its new version from a file. There’s no need to remove the old
+                one first, which would erase the extension’s data.
             </p>
         </div>
 
@@ -307,17 +323,34 @@
                     <div class="extension-name"></div>
                     <div class="extension-detail"></div>
                     <div class="extension-detail extension-state"></div>
+                    <div class="extension-private">
+                        <label class="extension-enabled-label">
+                            <input type="checkbox" class="extension-private-allowed" />
+                            Run in private windows
+                        </label>
+                        <div class="extension-detail extension-private-detail"></div>
+                    </div>
+                    <div class="extension-user-scripts">
+                        <label class="extension-enabled-label">
+                            <input type="checkbox" class="extension-user-scripts-allowed" />
+                            Allow user scripts
+                        </label>
+                        <div class="extension-detail"></div>
+                    </div>
                     <details class="extension-permissions">
                         <summary class="extension-permissions-summary">Permissions</summary>
                         <div class="extension-permission-groups"></div>
                     </details>
                 </div>
-                <label class="extension-enabled-label">
-                    <input type="checkbox" class="extension-enabled" />
-                    Enabled
-                </label>
-                <button class="secondary-button extension-options hidden">Options</button>
-                <button class="secondary-button extension-remove">Remove</button>
+                <div class="extension-controls">
+                    <label class="extension-enabled-label">
+                        <input type="checkbox" class="extension-enabled" />
+                        Enabled
+                    </label>
+                    <button class="secondary-button extension-options hidden">Options</button>
+                    <button class="secondary-button extension-review hidden">Review…</button>
+                    <button class="secondary-button extension-remove">Remove</button>
+                </div>
             </section>
         </template>
 
@@ -407,62 +440,50 @@
             tabExtensions.addEventListener("click", () => switchTab("extensions"));
             tabScripts.addEventListener("click", () => switchTab("scripts"));
 
-            // --- Native Ladybird WebExtensions ---
+            // --- Native Ladybird WebExtensions (synced with Ladybird 2026.53.0) ---
+            function rowKey(extension) {
+                return `${extension.fromFolder ? "folder" : "installed"}:${extension.id}`;
+            }
+
             function describeState(extension) {
+                if (extension.fromFolder) return tr("Loaded from a folder until Ladybird closes.");
                 if (extension.removalPending) return tr("Removed when Ladybird restarts.");
                 if (extension.removed) return tr("Couldn’t be removed. Try again.");
                 if (!extension.enabled && extension.loaded) return tr("Disabled when Ladybird restarts.");
                 if (extension.loaded && extension.updatePending) return tr("Updates when Ladybird restarts.");
-                if (extension.enabled && !extension.loaded) return tr("Not running.");
+                if (extension.blocked && !extension.loaded)
+                    return tr("Unsigned extensions are blocked in Advanced settings.");
+                if (extension.enabled && !extension.loaded) {
+                    if (extension.folderCopyLoaded && !extension.canReview)
+                        return tr("Not running. A copy loaded from a folder is in use.");
+                    return extension.loadError ?? tr("Not running.");
+                }
                 return "";
             }
 
-            function focusedControl() {
-                const control = document.activeElement;
-                const row = control?.closest(".extension");
-                if (!row) return null;
-                const className = [
-                    "extension-enabled",
-                    "extension-options",
-                    "extension-remove",
-                    "extension-permissions-summary",
-                ].find(name => control.classList.contains(name));
-                return className ? { id: row.dataset.id, className } : null;
-            }
+            const rows = new Map();
+            const canTakeFocus = ":not(:disabled):not(.hidden)";
 
-            function restoreFocus(focused) {
-                if (!focused) return;
-                const row = [...extensionsElement.children].find(row => row.dataset.id === focused.id);
-                const control = row?.querySelector(`.${focused.className}`);
-                const canTakeFocus = ":not(:disabled):not(.hidden)";
-                const fallback =
-                    row?.querySelector(`input${canTakeFocus}, button${canTakeFocus}`) ?? installButton;
-                (control?.matches(canTakeFocus) ? control : fallback).focus();
-            }
+            function renderPermissions(row, permissions) {
+                const contents = JSON.stringify(permissions ?? null);
+                if (row.permissionsContents === contents) return;
+                row.permissionsContents = contents;
 
-            const openPermissions = new Set();
-
-            function renderPermissions(row, extension) {
-                const details = row.querySelector(".extension-permissions");
                 const container = row.querySelector(".extension-permission-groups");
-                details.open = openPermissions.has(extension.id);
-                details.addEventListener("toggle", () => {
-                    if (details.open) openPermissions.add(extension.id);
-                    else openPermissions.delete(extension.id);
-                });
-                if (!extension.permissions) {
+                container.replaceChildren();
+                if (!permissions) {
                     const error = document.createElement("p");
                     error.textContent = tr("Permissions unavailable.");
                     container.append(error);
                     return;
                 }
-                if (extension.permissions.length === 0) {
+                if (permissions.length === 0) {
                     const none = document.createElement("p");
                     none.textContent = tr("No permissions needed.");
                     container.append(none);
                     return;
                 }
-                for (const group of extension.permissions) {
+                for (const group of permissions) {
                     const heading = document.createElement("h3");
                     heading.textContent = group.heading;
                     const list = document.createElement("ul");
@@ -475,40 +496,142 @@
                 }
             }
 
+            function translateRowStatic(row) {
+                const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+                let n;
+                while ((n = walker.nextNode())) {
+                    const t = n.nodeValue.trim();
+                    if (t && i18nDict[t]) n.nodeValue = n.nodeValue.replace(t, i18nDict[t]);
+                }
+            }
+
+            function makeRow() {
+                const row = template.content.cloneNode(true).querySelector(".extension");
+                translateRowStatic(row);
+
+                const enabled = row.querySelector(".extension-enabled");
+                enabled.addEventListener("change", () =>
+                    ladybird.sendMessage("setEnabled", { id: row.extension.id, enabled: enabled.checked })
+                );
+
+                const privateAllowed = row.querySelector(".extension-private-allowed");
+                privateAllowed.addEventListener("change", () =>
+                    ladybird.sendMessage("setPrivateBrowsingAllowed", {
+                        id: row.extension.id,
+                        allowed: privateAllowed.checked,
+                        fromFolder: !!row.extension.fromFolder,
+                    })
+                );
+
+                const userScriptsAllowed = row.querySelector(".extension-user-scripts-allowed");
+                userScriptsAllowed.addEventListener("change", event => {
+                    if (!event.isTrusted) return;
+                    ladybird.sendMessage("setUserScriptsAllowed", {
+                        id: row.extension.id,
+                        fromFolder: !!row.extension.fromFolder,
+                        allowed: userScriptsAllowed.checked,
+                    });
+                });
+
+                row.querySelector(".extension-options").addEventListener("click", () =>
+                    ladybird.sendMessage("openOptions", { id: row.extension.id })
+                );
+                row.querySelector(".extension-review").addEventListener("click", () =>
+                    ladybird.sendMessage("review", { id: row.extension.id })
+                );
+                row.querySelector(".extension-remove").addEventListener("click", () => {
+                    const { id, name } = row.extension;
+                    const question = tr("Remove “{name}” and its data?").replace("{name}", name);
+                    if (confirm(question)) ladybird.sendMessage("remove", { id });
+                });
+                return row;
+            }
+
+            function updateRow(row, extension) {
+                row.extension = extension;
+                row.querySelector(".extension-name").textContent = extension.name;
+                const detail = row.querySelector(".extension-detail");
+                detail.textContent = `${tr("Version")} ${extension.version}`;
+                if (extension.canReview && extension.installTime)
+                    detail.textContent += ` · ${tr("Installed")} ${new Date(extension.installTime).toLocaleString()}`;
+                if (extension.canReview && extension.id.endsWith("@unpacked-extension"))
+                    detail.textContent += ` · ${tr("Copy")} ${extension.id.split("@")[0]}`;
+                row.querySelector(".extension-state").textContent = describeState(extension);
+                renderPermissions(row, extension.permissions);
+
+                const enabled = row.querySelector(".extension-enabled");
+                enabled.checked = extension.enabled;
+                enabled.disabled = extension.removed || !!extension.fromFolder;
+                enabled.closest("label").classList.toggle("hidden", !!extension.fromFolder);
+
+                const privateAllowed = row.querySelector(".extension-private-allowed");
+                privateAllowed.checked = extension.privateBrowsingAllowed;
+                privateAllowed.disabled = extension.removed || extension.privateBrowsingRefused;
+                let privateDetail = tr("Allows the extension to see and change what you do in private windows.");
+                if (extension.privateBrowsingRefused) {
+                    privateDetail = extension.permissions
+                        ? tr("This extension doesn’t support private windows.")
+                        : tr("Unavailable because the extension can’t be read.");
+                }
+                row.querySelector(".extension-private-detail").textContent = privateDetail;
+
+                const scripts = row.querySelector(".extension-user-scripts");
+                const userScriptsAllowed = scripts.querySelector("input");
+                const hasUserScripts = extension.userScriptsAllowed != null;
+                scripts.classList.toggle("hidden", !hasUserScripts);
+                scripts.querySelector(".extension-detail").textContent = extension.userScriptsWarning ?? "";
+                userScriptsAllowed.checked = !!extension.userScriptsAllowed;
+                userScriptsAllowed.disabled = extension.removed || !hasUserScripts;
+
+                row.querySelector(".extension-options").classList.toggle("hidden", !extension.hasOptions);
+                row.querySelector(".extension-review").classList.toggle("hidden", !extension.canReview);
+                const remove = row.querySelector(".extension-remove");
+                remove.disabled = extension.removalPending;
+                remove.classList.toggle("hidden", !!extension.fromFolder);
+            }
+
+            let renderTimer = null;
+
             function renderNativeExtensions(extensions) {
-                const focused = focusedControl();
-                extensionsElement.replaceChildren();
+                clearTimeout(renderTimer);
+                if (extensionsElement.querySelector(":active")) {
+                    renderTimer = setTimeout(() => renderNativeExtensions(extensions), 50);
+                    return;
+                }
+
+                const focused = document.activeElement;
+                const focusedRow = focused?.closest(".extension");
                 emptyElement.classList.toggle("hidden", extensions.length !== 0);
 
-                for (const extension of extensions) {
-                    const row = template.content.cloneNode(true).querySelector(".extension");
-                    row.dataset.id = extension.id;
-                    row.querySelector(".extension-name").textContent = extension.name;
-                    row.querySelector(".extension-detail").textContent = `${tr("Version")} ${extension.version}`;
-                    row.querySelector(".extension-state").textContent = describeState(extension);
-                    renderPermissions(row, extension);
-
-                    const enabled = row.querySelector(".extension-enabled");
-                    enabled.checked = extension.enabled;
-                    enabled.disabled = extension.removed;
-                    enabled.addEventListener("change", () =>
-                        ladybird.sendMessage("setEnabled", { id: extension.id, enabled: enabled.checked })
-                    );
-
-                    const options = row.querySelector(".extension-options");
-                    options.classList.toggle("hidden", !extension.hasOptions);
-                    options.addEventListener("click", () => ladybird.sendMessage("openOptions", { id: extension.id }));
-
-                    const remove = row.querySelector(".extension-remove");
-                    remove.disabled = extension.removalPending;
-                    remove.addEventListener("click", () => {
-                        const question = tr("Remove “{name}” and its data?").replace("{name}", extension.name);
-                        if (confirm(question)) ladybird.sendMessage("remove", { id: extension.id });
-                    });
-
-                    extensionsElement.append(row);
+                const keys = new Set(extensions.map(rowKey));
+                for (const [key, row] of rows) {
+                    if (keys.has(key)) continue;
+                    row.remove();
+                    rows.delete(key);
                 }
-                restoreFocus(focused);
+
+                let next = extensionsElement.firstElementChild;
+                for (const extension of extensions) {
+                    const key = rowKey(extension);
+                    let row = rows.get(key);
+                    if (!row) {
+                        row = makeRow();
+                        rows.set(key, row);
+                    }
+                    updateRow(row, extension);
+                    if (row === next) next = next.nextElementSibling;
+                    else extensionsElement.insertBefore(row, next);
+                }
+
+                if (!focusedRow) return;
+                if (focusedRow.isConnected && focused.matches(canTakeFocus)) {
+                    focused.focus();
+                    return;
+                }
+                const fallback = focusedRow.isConnected
+                    ? focusedRow.querySelector(`input${canTakeFocus}, button${canTakeFocus}`)
+                    : null;
+                (fallback ?? installButton).focus();
             }
 
             if (IS_ABOUT_PAGE) {
@@ -572,9 +695,12 @@
                     if (!ext) continue;
 
                     const row = template.content.cloneNode(true).querySelector(".extension");
+                    translateRowStatic(row);
                     row.dataset.id = id;
                     row.querySelector(".extension-permissions").classList.add("hidden");
                     row.querySelector(".extension-remove").classList.add("hidden");
+                    row.querySelector(".extension-private").classList.add("hidden");
+                    row.querySelector(".extension-user-scripts").classList.add("hidden");
 
                     const nameEl = row.querySelector(".extension-name");
                     nameEl.textContent = ext.name;
@@ -618,9 +744,12 @@
                 // Mintsyfry root certificates toggle inside Preinstalled section
                 {
                     const row = template.content.cloneNode(true).querySelector(".extension");
+                    translateRowStatic(row);
                     row.dataset.id = "mincifry";
                     row.querySelector(".extension-permissions").classList.add("hidden");
                     row.querySelector(".extension-remove").classList.add("hidden");
+                    row.querySelector(".extension-private").classList.add("hidden");
+                    row.querySelector(".extension-user-scripts").classList.add("hidden");
 
                     const nameEl = row.querySelector(".extension-name");
                     nameEl.textContent = tr("Сертификаты Минцифры");
@@ -655,8 +784,11 @@
                 scriptsEmpty.classList.toggle("hidden", scripts.length !== 0);
                 for (const sc of scripts) {
                     const row = template.content.cloneNode(true).querySelector(".extension");
+                    translateRowStatic(row);
                     row.dataset.id = sc.id;
                     row.querySelector(".extension-permissions").classList.add("hidden");
+                    row.querySelector(".extension-private").classList.add("hidden");
+                    row.querySelector(".extension-user-scripts").classList.add("hidden");
 
                     row.querySelector(".extension-name").textContent = sc.name;
                     row.querySelector(".extension-detail").textContent =
@@ -703,7 +835,7 @@
                             }
                             loadDeckyState();
                         });
-                        row.insertBefore(updBtn, row.querySelector(".extension-remove"));
+                        row.querySelector(".extension-controls").insertBefore(updBtn, row.querySelector(".extension-remove"));
                     }
 
                     const removeBtn = row.querySelector(".extension-remove");

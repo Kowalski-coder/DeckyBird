@@ -159,7 +159,7 @@
   "Inspect": "Narzędzia deweloperskie",
   "Translation": "Tłumaczenie",
   "Cut": "Wytnij",
-  "Copy": "Kopiuj",
+  "Copy": "Kopia",
   "Paste": "Wklej",
   "Delete": "Usuń",
   "Select All": "Zaznacz wszystko",
@@ -266,5 +266,12 @@
   "Review…": "Sprawdź…",
   "Keep a process ready for new tabs": "Utrzymuj gotowy proces dla nowych kart",
   "Opens new tabs faster, but uses more memory.": "Szybciej otwiera nowe karty, ale zużywa więcej pamięci.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Sterowanie przeglądarką padem: kursor, kliknięcia, przewijanie i skróty klawiszowe."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Sterowanie przeglądarką padem: kursor, kliknięcia, przewijanie i skróty klawiszowe.",
+  "Install or update from file…": "Zainstaluj lub zaktualizuj z pliku…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Aby zaktualizować zainstalowane rozszerzenie, zainstaluj jego nową wersję z pliku. Nie trzeba wcześniej usuwać starej wersji, ponieważ spowodowałoby to utratę danych rozszerzenia.",
+  "Allow user scripts": "Zezwalaj na skrypty użytkownika",
+  "Loaded from a folder until Ladybird closes.": "Załadowane z folderu do zamknięcia Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Niepodpisane rozszerzenia są zablokowane w ustawieniach zaawansowanych.",
+  "Not running. A copy loaded from a folder is in use.": "Nie działa. Używana jest kopia załadowana z folderu.",
+  "Works in all windows, including private windows.": "Działa we wszystkich oknach, w tym w oknach prywatnych."
 }

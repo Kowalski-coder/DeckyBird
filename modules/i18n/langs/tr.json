@@ -150,7 +150,7 @@
   "Quit": "Çıkış",
   "Exit": "Çıkış",
   "Cut": "Kes",
-  "Copy": "Kopyala",
+  "Copy": "Kopya",
   "Paste": "Yapıştır",
   "Delete": "Sil",
   "Save": "Kaydet",
@@ -254,5 +254,12 @@
   "Review…": "İncele…",
   "Keep a process ready for new tabs": "Yeni sekmeler için bir işlem hazır tut",
   "Opens new tabs faster, but uses more memory.": "Yeni sekmeleri daha hızlı açar ancak daha fazla bellek kullanır.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Tarayıcıyı oyun kumandasıyla kontrol edin: imleç, tıklama, kaydırma ve kısayollar."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Tarayıcıyı oyun kumandasıyla kontrol edin: imleç, tıklama, kaydırma ve kısayollar.",
+  "Install or update from file…": "Dosyadan yükle veya güncelle…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Yüklü bir uzantıyı güncellemek için yeni sürümünü dosyadan yükleyin. Eski sürümü önce kaldırmaya gerek yoktur; bu işlem uzantının verilerini siler.",
+  "Allow user scripts": "Kullanıcı betiklerine izin ver",
+  "Loaded from a folder until Ladybird closes.": "Ladybird kapanana kadar bir klasörden yüklendi.",
+  "Unsigned extensions are blocked in Advanced settings.": "İmzalanmamış uzantılar Gelişmiş ayarlarda engellenmiştir.",
+  "Not running. A copy loaded from a folder is in use.": "Çalışmıyor. Bir klasörden yüklenen kopya kullanılıyor.",
+  "Works in all windows, including private windows.": "Gizli pencereler dahil tüm pencerelerde çalışır."
 }

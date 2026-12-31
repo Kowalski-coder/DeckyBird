@@ -228,5 +228,13 @@
   "Review…": "ตรวจสอบ…",
   "Keep a process ready for new tabs": "เตรียมโปรเซสให้พร้อมสำหรับแท็บใหม่",
   "Opens new tabs faster, but uses more memory.": "เปิดแท็บใหม่ได้เร็วขึ้น แต่ใช้หน่วยความจำมากขึ้น",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "ควบคุมเบราว์เซอร์ด้วยจอยเกม: เคอร์เซอร์ คลิก เลื่อน และปุ่มลัด"
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "ควบคุมเบราว์เซอร์ด้วยจอยเกม: เคอร์เซอร์ คลิก เลื่อน และปุ่มลัด",
+  "Install or update from file…": "ติดตั้งหรืออัปเดตจากไฟล์…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "หากต้องการอัปเดตส่วนขยายที่ติดตั้งไว้ ให้ติดตั้งเวอร์ชันใหม่จากไฟล์ ไม่จำเป็นต้องลบเวอร์ชันเก่าก่อน ซึ่งจะทำให้ข้อมูลของส่วนขยายถูกลบ",
+  "Allow user scripts": "อนุญาตสคริปต์ผู้ใช้",
+  "Loaded from a folder until Ladybird closes.": "โหลดจากโฟลเดอร์จนกว่าจะปิด Ladybird",
+  "Unsigned extensions are blocked in Advanced settings.": "ส่วนขยายที่ไม่ได้ลงนามถูกบล็อกในการตั้งค่าขั้นสูง",
+  "Not running. A copy loaded from a folder is in use.": "ไม่ได้ทำงาน กำลังใช้สำเนาที่โหลดจากโฟลเดอร์",
+  "Copy": "สำเนา",
+  "Works in all windows, including private windows.": "ทำงานในทุกหน้าต่าง รวมถึงหน้าต่างส่วนตัว"
 }

@@ -159,7 +159,7 @@
   "Inspect": "Інструменты распрацоўшчыка",
   "Translation": "Пераклад",
   "Cut": "Выразаць",
-  "Copy": "Капіраваць",
+  "Copy": "Копія",
   "Paste": "Уставіць",
   "Delete": "Выдаліць",
   "Select All": "Вылучыць усё",
@@ -266,5 +266,12 @@
   "Review…": "Праверыць…",
   "Keep a process ready for new tabs": "Трымаць працэс напагатове для новых укладак",
   "Opens new tabs faster, but uses more memory.": "Паскарае адкрыццё новых укладак, але выкарыстоўвае больш памяці.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Кіраванне браўзерам з геймпада: курсор, клікі, пракрутка і гарачыя клавішы."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Кіраванне браўзерам з геймпада: курсор, клікі, пракрутка і гарачыя клавішы.",
+  "Install or update from file…": "Усталяваць або абнавіць з файла…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Каб абнавіць усталяванае пашырэнне, усталюйце яго новую версію з файла. Выдаляць старую версію не трэба — інакш даныя пашырэння сцёрліся б.",
+  "Allow user scripts": "Дазволіць карыстальніцкія скрыпты",
+  "Loaded from a folder until Ladybird closes.": "Загружана з папкі да закрыцця Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Непадпісаныя пашырэнні заблакаваны ў раздзеле «Дадаткова».",
+  "Not running. A copy loaded from a folder is in use.": "Не працуе. Выкарыстоўваецца копія, загружаная з папкі.",
+  "Works in all windows, including private windows.": "Працуе ва ўсіх вокнах, уключаючы прыватныя."
 }

@@ -321,6 +321,14 @@
         "Path": "Путь",
         "Extensions": "Расширения",
         "Install from file…": "Установить из файла…",
+        "Install or update from file…": "Установить или обновить из файла…",
+        "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Чтобы обновить установленное расширение, установите его новую версию из файла. Удалять старую версию не нужно — иначе данные расширения сотрутся.",
+        "Allow user scripts": "Разрешить пользовательские скрипты",
+        "Loaded from a folder until Ladybird closes.": "Загружено из папки до закрытия Ladybird.",
+        "Unsigned extensions are blocked in Advanced settings.": "Неподписанные расширения заблокированы в разделе «Дополнительно».",
+        "Not running. A copy loaded from a folder is in use.": "Не работает. Используется копия, загруженная из папки.",
+        "Copy": "Копия",
+        "Works in all windows, including private windows.": "Работает во всех окнах, включая приватные.",
         "Userscripts (Beta)": "Пользовательские скрипты (бета)",
         "Preinstalled": "Предустановлено",
         "Installed": "Установлено",
@@ -462,6 +470,14 @@
         const panel = document.getElementById("tab-feedback");
         if (btn) btn.style.display = "none";
         if (panel) panel.style.display = "none";
+        const picker = document.getElementById("section-picker");
+        if (picker) {
+            const opt = picker.querySelector('option[value="feedback"]');
+            if (opt) {
+                opt.hidden = true;
+                opt.disabled = true;
+            }
+        }
         if (btn && btn.classList.contains("active")) {
             const first = document.getElementById("tab-button-appearance");
             if (first) first.click();

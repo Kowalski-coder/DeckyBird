@@ -228,5 +228,13 @@
   "Review…": "Bekijken…",
   "Keep a process ready for new tabs": "Een proces gereedhouden voor nieuwe tabbladen",
   "Opens new tabs faster, but uses more memory.": "Opent nieuwe tabbladen sneller, maar gebruikt meer geheugen.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Bedien de browser met een gamepad: cursor, klikken, scrollen en sneltoetsen."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Bedien de browser met een gamepad: cursor, klikken, scrollen en sneltoetsen.",
+  "Install or update from file…": "Installeren of bijwerken vanuit bestand…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Om een geïnstalleerde extensie bij te werken, installeert u de nieuwe versie vanuit een bestand. U hoeft de oude niet eerst te verwijderen; dat zou de gegevens wissen.",
+  "Allow user scripts": "Gebruikersscripts toestaan",
+  "Loaded from a folder until Ladybird closes.": "Geladen vanuit een map totdat Ladybird wordt gesloten.",
+  "Unsigned extensions are blocked in Advanced settings.": "Niet-ondertekende extensies zijn geblokkeerd in de geavanceerde instellingen.",
+  "Not running. A copy loaded from a folder is in use.": "Draait niet. Er wordt een kopie gebruikt die vanuit een map is geladen.",
+  "Copy": "Kopie",
+  "Works in all windows, including private windows.": "Werkt in alle vensters, inclusief privévensters."
 }

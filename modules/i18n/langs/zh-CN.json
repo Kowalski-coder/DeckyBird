@@ -159,7 +159,7 @@
   "Inspect": "开发者工具",
   "Translation": "翻译",
   "Cut": "剪切",
-  "Copy": "复制",
+  "Copy": "副本",
   "Paste": "粘贴",
   "Delete": "删除",
   "Select All": "全选",
@@ -265,5 +265,12 @@
   "Review…": "查看…",
   "Keep a process ready for new tabs": "为新标签页保留备用进程",
   "Opens new tabs faster, but uses more memory.": "加快新标签页打开速度，但会占用更多内存。",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "使用手柄控制浏览器：光标、点击、滚动和快捷键。"
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "使用手柄控制浏览器：光标、点击、滚动和快捷键。",
+  "Install or update from file…": "从文件安装或更新…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "要更新已安装的扩展，请直接从文件安装新版本。无需先移除旧版本，否则会清除扩展数据。",
+  "Allow user scripts": "允许用户脚本",
+  "Loaded from a folder until Ladybird closes.": "在 Ladybird 关闭前从文件夹加载。",
+  "Unsigned extensions are blocked in Advanced settings.": "未签名的扩展已在“高级”设置中被阻止。",
+  "Not running. A copy loaded from a folder is in use.": "未运行。正在使用从文件夹加载的副本。",
+  "Works in all windows, including private windows.": "在包括隐私窗口在内的所有窗口中运行。"
 }

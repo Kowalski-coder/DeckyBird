@@ -150,7 +150,7 @@
   "Quit": "結束",
   "Exit": "結束",
   "Cut": "剪下",
-  "Copy": "複製",
+  "Copy": "副本",
   "Paste": "貼上",
   "Delete": "刪除",
   "Save": "儲存",
@@ -254,5 +254,12 @@
   "Review…": "檢視…",
   "Keep a process ready for new tabs": "為新分頁保留備用程序",
   "Opens new tabs faster, but uses more memory.": "加快新分頁開啟速度，但會佔用較多記憶體。",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "使用手把控制瀏覽器：游標、點擊、捲動與快捷鍵。"
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "使用手把控制瀏覽器：游標、點擊、捲動與快捷鍵。",
+  "Install or update from file…": "從檔案安裝或更新…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "若要更新已安裝的擴充功能，請直接從檔案安裝新版本。無須先移除舊版本，否則會清除擴充功能資料。",
+  "Allow user scripts": "允許使用者指令碼",
+  "Loaded from a folder until Ladybird closes.": "在 Ladybird 關閉前從資料夾載入。",
+  "Unsigned extensions are blocked in Advanced settings.": "未簽署的擴充功能已在「進階」設定中被封鎖。",
+  "Not running. A copy loaded from a folder is in use.": "未執行。正在使用從資料夾載入的副本。",
+  "Works in all windows, including private windows.": "在包括無痕視窗在內的所有視窗中運作。"
 }

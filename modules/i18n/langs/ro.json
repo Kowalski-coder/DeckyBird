@@ -228,5 +228,13 @@
   "Review…": "Examinează…",
   "Keep a process ready for new tabs": "Păstrează un proces pregătit pentru file noi",
   "Opens new tabs faster, but uses more memory.": "Deschide filele noi mai rapid, dar folosește mai multă memorie.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Controlează browserul cu un gamepad: cursor, clicuri, derulare și taste rapide."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Controlează browserul cu un gamepad: cursor, clicuri, derulare și taste rapide.",
+  "Install or update from file…": "Instalează sau actualizează din fișier…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Pentru a actualiza o extensie instalată, instalează noua versiune dintr-un fișier. Nu este nevoie să o elimini mai întâi pe cea veche, deoarece asta ar șterge datele extensiei.",
+  "Allow user scripts": "Permite scripturi de utilizator",
+  "Loaded from a folder until Ladybird closes.": "Încărcată dintr-un dosar până la închiderea Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Extensiile nesemnate sunt blocate în setările Avansate.",
+  "Not running. A copy loaded from a folder is in use.": "Nu rulează. Se folosește o copie încărcată dintr-un dosar.",
+  "Copy": "Copie",
+  "Works in all windows, including private windows.": "Funcționează în toate ferestrele, inclusiv cele private."
 }

@@ -265,5 +265,12 @@
   "Review…": "確認…",
   "Keep a process ready for new tabs": "新しいタブ用にプロセスを待機させる",
   "Opens new tabs faster, but uses more memory.": "新しいタブを速く開けますが、メモリを多く使用します。",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "ゲームパッドでブラウザを操作：カーソル、クリック、スクロール、ショートカット。"
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "ゲームパッドでブラウザを操作：カーソル、クリック、スクロール、ショートカット。",
+  "Install or update from file…": "ファイルからインストールまたは更新…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "インストール済みの拡張機能を更新するには、新しいバージョンをファイルからインストールしてください。古いものを先に削除するとデータが消去されるため不要です。",
+  "Allow user scripts": "ユーザースクリプトを許可",
+  "Loaded from a folder until Ladybird closes.": "Ladybirdを閉じるまでフォルダーから読み込まれます。",
+  "Unsigned extensions are blocked in Advanced settings.": "未署名の拡張機能は詳細設定でブロックされています。",
+  "Not running. A copy loaded from a folder is in use.": "実行されていません。フォルダーから読み込まれたコピーが使用中です。",
+  "Works in all windows, including private windows.": "プライベートウィンドウを含むすべてのウィンドウで動作します。"
 }

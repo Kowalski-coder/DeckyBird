@@ -228,5 +228,13 @@
   "Review…": "Xem lại…",
   "Keep a process ready for new tabs": "Giữ sẵn một tiến trình cho thẻ mới",
   "Opens new tabs faster, but uses more memory.": "Mở thẻ mới nhanh hơn nhưng tốn nhiều bộ nhớ hơn.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Điều khiển trình duyệt bằng tay cầm: con trỏ, nhấp chuột, cuộn và phím tắt."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Điều khiển trình duyệt bằng tay cầm: con trỏ, nhấp chuột, cuộn và phím tắt.",
+  "Install or update from file…": "Cài đặt hoặc cập nhật từ tệp…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Để cập nhật tiện ích đã cài đặt, hãy cài phiên bản mới từ tệp. Không cần gỡ phiên bản cũ trước vì việc đó sẽ xóa dữ liệu của tiện ích.",
+  "Allow user scripts": "Cho phép tập lệnh người dùng",
+  "Loaded from a folder until Ladybird closes.": "Được tải từ thư mục cho đến khi đóng Ladybird.",
+  "Unsigned extensions are blocked in Advanced settings.": "Các tiện ích chưa được ký bị chặn trong cài đặt Nâng cao.",
+  "Not running. A copy loaded from a folder is in use.": "Không chạy. Đang dùng bản sao được tải từ thư mục.",
+  "Copy": "Bản sao",
+  "Works in all windows, including private windows.": "Hoạt động trong mọi cửa sổ, bao gồm cả cửa sổ riêng tư."
 }

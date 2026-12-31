@@ -266,5 +266,12 @@
   "Review…": "Esamina…",
   "Keep a process ready for new tabs": "Mantieni un processo pronto per le nuove schede",
   "Opens new tabs faster, but uses more memory.": "Apre le nuove schede più velocemente, ma usa più memoria.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Controlla il browser con il gamepad: cursore, clic, scorrimento e scorciatoie."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Controlla il browser con il gamepad: cursore, clic, scorrimento e scorciatoie.",
+  "Install or update from file…": "Installa o aggiorna da file…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Per aggiornare un’estensione installata, installa la nuova versione da un file. Non occorre rimuovere prima quella vecchia, altrimenti i suoi dati verrebbero cancellati.",
+  "Allow user scripts": "Consenti script utente",
+  "Loaded from a folder until Ladybird closes.": "Caricata da una cartella finché Ladybird non viene chiuso.",
+  "Unsigned extensions are blocked in Advanced settings.": "Le estensioni non firmate sono bloccate nelle impostazioni avanzate.",
+  "Not running. A copy loaded from a folder is in use.": "Non in esecuzione. È in uso una copia caricata da una cartella.",
+  "Works in all windows, including private windows.": "Funziona in tutte le finestre, comprese quelle private."
 }

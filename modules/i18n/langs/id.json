@@ -228,5 +228,13 @@
   "Review…": "Tinjau…",
   "Keep a process ready for new tabs": "Siapkan proses untuk tab baru",
   "Opens new tabs faster, but uses more memory.": "Membuka tab baru lebih cepat, tetapi menggunakan lebih banyak memori.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Kendalikan browser dengan gamepad: kursor, klik, gulir, dan pintasan keyboard."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Kendalikan browser dengan gamepad: kursor, klik, gulir, dan pintasan keyboard.",
+  "Install or update from file…": "Pasang atau perbarui dari file…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "Untuk memperbarui ekstensi yang terpasang, pasang versi barunya dari file. Tidak perlu menghapus versi lama terlebih dahulu karena akan menghapus data ekstensi.",
+  "Allow user scripts": "Izinkan skrip pengguna",
+  "Loaded from a folder until Ladybird closes.": "Dimuat dari folder hingga Ladybird ditutup.",
+  "Unsigned extensions are blocked in Advanced settings.": "Ekstensi tanpa tanda tangan diblokir di pengaturan Lanjutan.",
+  "Not running. A copy loaded from a folder is in use.": "Tidak berjalan. Salinan yang dimuat dari folder sedang digunakan.",
+  "Copy": "Salinan",
+  "Works in all windows, including private windows.": "Berfungsi di semua jendela, termasuk jendela privat."
 }

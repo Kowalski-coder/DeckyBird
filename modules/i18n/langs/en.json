@@ -218,5 +218,13 @@
   "Review…": "Review…",
   "Keep a process ready for new tabs": "Keep a process ready for new tabs",
   "Opens new tabs faster, but uses more memory.": "Opens new tabs faster, but uses more memory.",
-  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Control the browser with a gamepad: cursor, clicks, scrolling, and hotkeys."
+  "Управление браузером с геймпада: курсор, клики, прокрутка и горячие клавиши.": "Control the browser with a gamepad: cursor, clicks, scrolling, and hotkeys.",
+  "Install or update from file…": "Install or update from file…",
+  "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.": "To update an installed extension, install its new version from a file. There’s no need to remove the old one first, which would erase the extension’s data.",
+  "Allow user scripts": "Allow user scripts",
+  "Loaded from a folder until Ladybird closes.": "Loaded from a folder until Ladybird closes.",
+  "Unsigned extensions are blocked in Advanced settings.": "Unsigned extensions are blocked in Advanced settings.",
+  "Not running. A copy loaded from a folder is in use.": "Not running. A copy loaded from a folder is in use.",
+  "Copy": "Copy",
+  "Works in all windows, including private windows.": "Works in all windows, including private windows."
 }
